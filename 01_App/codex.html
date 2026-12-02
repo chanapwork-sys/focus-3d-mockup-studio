@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>All Rise Index · Codex</title>
+<style>
+body { font: 16px system-ui; color: #24252b; max-width: 42rem; margin: 10vh auto; padding: 0 1rem; }
+button { font: inherit; padding: .55rem .9rem; margin-inline-end: .5rem; }
+</style>
+<h1>เชื่อม All Rise Index กับ Codex</h1>
+<p>เข้าสู่ระบบ Focus 3D ด้วยบัญชีเจ้าของ แล้วเลือกโฟลเดอร์ Codex-All-Rise-Index บนเครื่องนี้ ขณะเปิดแท็บนี้ Codex จะอ่านฉากล่าสุดและส่งการแก้ไขขึ้น Cloud ได้</p>
+<button id="connect">เลือกโฟลเดอร์และเชื่อมต่อ</button>
+<button id="disconnect" disabled>หยุดเชื่อมต่อ</button>
+<p id="status" role="status"></p>
+<a href="./index.html">กลับไป Focus 3D</a>
+<script type="module" src="./codex-bridge.mjs?v=1"></script>
+</html>
