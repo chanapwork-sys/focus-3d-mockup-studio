@@ -22,7 +22,7 @@ async function journal(db, method, value) {
   });
 }
 
-export function installCloudPanel({ container, getSnapshot, restoreProject, newProject, capturePreview, config, onSaveState = () => {} }) {
+export function installCloudPanel({ container, getSnapshot, restoreProject, newProject, capturePreview, config, isEditing = () => false, onSaveState = () => {} }) {
   const persistSession = config.target === 'dev' || config.target === 'prod';
   const client = cloudClient(config, fetch, persistSession ? window.localStorage : undefined);
   const cloudLabel = config.target === 'prod' ? 'Cloud' : config.target === 'dev' ? 'Cloud Dev' : 'Cloud local';
@@ -76,8 +76,11 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
   const showLiveSyncBanner = (projectId, latestRevision) => {
     liveSyncBanner.querySelector('[data-sync-msg]').textContent = `พบฉบับใหม่ (revision ${latestRevision}) จาก Codex / เครื่องอื่น`;
     liveSyncBanner.querySelector('[data-sync-load]').onclick = () => {
-      hideLiveSyncBanner();
-      void run(() => open(projectId, latestRevision, { preserveCamera: true }));
+      void run(async () => {
+        if (active?.projectId !== projectId || active.revision >= latestRevision) return;
+        if (!await canReplaceEditor()) return;
+        await open(projectId, latestRevision, { preserveCamera: true, confirmedSnapshot: sceneSignature(snapshotText()) });
+      });
     };
     liveSyncBanner.querySelector('[data-sync-dismiss]').onclick = hideLiveSyncBanner;
     liveSyncBanner.hidden = false;
@@ -93,6 +96,15 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
     } catch {}
   };
   const snapshotText = () => JSON.stringify(getSnapshot());
+  const sceneSignature = text => {
+    if (!text) return text;
+    const snapshot = JSON.parse(text);
+    delete snapshot.camera;
+    return JSON.stringify(snapshot);
+  };
+  const editorHasChanges = () => isEditing() ||
+    sceneSignature(snapshotText()) !== sceneSignature(editorSnapshot);
+
   const confirmDialog = document.createElement('dialog');
   confirmDialog.style.cssText = 'margin:auto;box-sizing:border-box;border:0;border-radius:14px;padding:24px;max-width:min(460px,90vw);box-shadow:0 20px 70px #0005';
   confirmDialog.innerHTML = '<h2>มีงานที่ยังไม่ได้บันทึก</h2><p>หากเปลี่ยนโปรเจกต์ การเปลี่ยนแปลงในฉากนี้จะหายไป</p><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-cancel>ยกเลิก</button><button class="btn dark" data-confirm>เปลี่ยนโปรเจกต์</button></div>';
@@ -115,7 +127,7 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
     });
   };
   const canReplaceEditor = async () => {
-    if (snapshotText() === editorSnapshot) return true;
+    if (!editorHasChanges()) return true;
     if (confirmDialog.open) return false;
     return new Promise(resolve => {
       const finish = value => { confirmDialog.close(); resolve(value); };
@@ -265,7 +277,7 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
     return { job, revision };
   }
 
-  async function open(projectId, revision, { silent = false, preserveCamera = false } = {}) {
+  async function open(projectId, revision, { silent = false, preserveCamera = false, confirmedSnapshot } = {}) {
     let slowTimer;
     if (!silent) {
       home.message('กำลังโหลดฉากและไฟล์แนบ...', null, true);
@@ -275,7 +287,22 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
     }
     try {
       const scene = await client.open(user.id, projectId, revision);
-      await restoreProject(scene, projectId, { preserveCamera });
+      if ((silent && editorHasChanges()) ||
+          (confirmedSnapshot !== undefined && (isEditing() || sceneSignature(snapshotText()) !== confirmedSnapshot))) {
+        notifiedRemoteRevision = revision;
+        conflictPaused = true;
+        showLiveSyncBanner(projectId, revision);
+        return;
+      }
+      const app = container.closest('.app');
+      const wasInert = app?.inert;
+      const lockEditor = app && (silent || confirmedSnapshot !== undefined);
+      if (lockEditor) app.inert = true;
+      try {
+        await restoreProject(scene, projectId, { preserveCamera });
+      } finally {
+        if (lockEditor) app.inert = wasInert;
+      }
       active = { projectId, revision };
       notifiedRemoteRevision = revision;
       hideLiveSyncBanner();
@@ -476,8 +503,8 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
         if (!remote || remote.head_revision <= currentRevision) return;
         latestRevision = remote.head_revision;
       }
-      if (!active || active.projectId !== currentProjectId || latestRevision <= (active.revision || 0)) return;
-      if (snapshotText() === editorSnapshot) {
+      if (busy || !active || active.projectId !== currentProjectId || latestRevision <= active.revision) return;
+      if (!editorHasChanges()) {
         await run(() => open(currentProjectId, latestRevision, { silent: true, preserveCamera: true }));
       } else if (notifiedRemoteRevision < latestRevision) {
         notifiedRemoteRevision = latestRevision;
@@ -493,7 +520,7 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
   if (syncChannel) {
     syncChannel.onmessage = event => {
       const msg = event?.data;
-      if (msg?.type === 'revision-updated' && msg.projectId && msg.projectId === active?.projectId && msg.revision > (active.revision || 0)) {
+      if (msg?.type === 'revision-updated' && msg.projectId && msg.projectId === active?.projectId && Number.isSafeInteger(msg.revision) && msg.revision > (active.revision || 0)) {
         void checkRemoteRevision(msg.revision);
       }
     };
