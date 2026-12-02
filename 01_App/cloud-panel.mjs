@@ -64,6 +64,25 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
   let autosaveTimer;
   let conflictPaused = false;
   let pendingInitialProjectId = new URLSearchParams(location.search).get('project');
+  const syncChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('focus-3d-cloud-sync') : null;
+  let remoteCheckInFlight = false;
+  let notifiedRemoteRevision = 0;
+  const liveSyncBanner = document.createElement('div');
+  liveSyncBanner.hidden = true;
+  liveSyncBanner.style.cssText = 'position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:90;display:none;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:#1e293b;color:#fff;font-size:12.5px;box-shadow:0 10px 28px rgba(15,23,42,.28)';
+  liveSyncBanner.innerHTML = '<span data-sync-msg>พบฉบับใหม่บน Cloud</span><button type="button" class="btn" data-sync-load style="padding:4px 10px;font-size:12px;background:#2563eb;border-color:#2563eb;color:#fff">โหลดฉบับล่าสุด</button><button type="button" class="btn" data-sync-dismiss style="padding:4px 8px;font-size:12px;background:transparent;border-color:#64748b;color:#e2e8f0">ปิด</button>';
+  document.body.append(liveSyncBanner);
+  const hideLiveSyncBanner = () => { liveSyncBanner.hidden = true; liveSyncBanner.style.display = 'none'; };
+  const showLiveSyncBanner = (projectId, latestRevision) => {
+    liveSyncBanner.querySelector('[data-sync-msg]').textContent = `พบฉบับใหม่ (revision ${latestRevision}) จาก Codex / เครื่องอื่น`;
+    liveSyncBanner.querySelector('[data-sync-load]').onclick = () => {
+      hideLiveSyncBanner();
+      void run(() => open(projectId, latestRevision, { preserveCamera: true }));
+    };
+    liveSyncBanner.querySelector('[data-sync-dismiss]').onclick = hideLiveSyncBanner;
+    liveSyncBanner.hidden = false;
+    liveSyncBanner.style.display = 'flex';
+  };
   let editorSnapshot = JSON.stringify(getSnapshot());
   const syncProjectUrl = projectId => {
     try {
@@ -134,7 +153,7 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
     }),
     onSignIn: () => launch.click(), onSignOut: () => find('[data-exit]').click(),
     onRefresh: () => run(refresh) });
-  const showHome = () => { pendingInitialProjectId = null; syncProjectUrl(null); home.show(true); run(restoreAccount); };
+  const showHome = () => { pendingInitialProjectId = null; hideLiveSyncBanner(); syncProjectUrl(null); home.show(true); run(restoreAccount); };
   homeButton.onclick = showHome;
   async function loadCovers(items, owner) {
     const load = ++coverLoad;
@@ -246,24 +265,31 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
     return { job, revision };
   }
 
-  async function open(projectId, revision) {
-    home.message('กำลังโหลดฉากและไฟล์แนบ...', null, true);
-    const slowTimer = setTimeout(() => {
-      home.message('กำลังโหลดไฟล์ขนาดใหญ่ กรุณารอสักครู่...', null, true);
-    }, 2500);
+  async function open(projectId, revision, { silent = false, preserveCamera = false } = {}) {
+    let slowTimer;
+    if (!silent) {
+      home.message('กำลังโหลดฉากและไฟล์แนบ...', null, true);
+      slowTimer = setTimeout(() => {
+        home.message('กำลังโหลดไฟล์ขนาดใหญ่ กรุณารอสักครู่...', null, true);
+      }, 2500);
+    }
     try {
       const scene = await client.open(user.id, projectId, revision);
-      await restoreProject(scene, projectId);
+      await restoreProject(scene, projectId, { preserveCamera });
       active = { projectId, revision };
+      notifiedRemoteRevision = revision;
+      hideLiveSyncBanner();
       syncProjectUrl(projectId);
       conflictPaused = false;
       clearTimeout(autosaveTimer);
       editorSnapshot = snapshotText();
       onSaveState('saved', editorSnapshot);
-      home.message('');
-      home.hide();
-      status('เปิด ' + scene.projectName + ' · revision ' + revision);
-      void client.touchActivity(user.id, projectId).catch(() => {});
+      if (!silent) {
+        home.message('');
+        home.hide();
+      }
+      status((silent ? 'ซิงก์ฉบับล่าสุดแล้ว · ' : 'เปิด ') + scene.projectName + ' · revision ' + revision);
+      if (!silent) void client.touchActivity(user.id, projectId).catch(() => {});
     } finally {
       clearTimeout(slowTimer);
     }
@@ -397,7 +423,10 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
           return { ...await resume(key), resumed: false };
         });
         active = { projectId, revision: result.revision.revision };
+        notifiedRemoteRevision = active.revision;
+        hideLiveSyncBanner();
         syncProjectUrl(projectId);
+        syncChannel?.postMessage({ type: 'revision-updated', projectId, revision: active.revision, source: 'editor' });
         conflictPaused = false;
         if (!result.resumed) editorSnapshot = JSON.stringify(editorState);
         onSaveState(result.resumed ? 'dirty' : 'saved', editorSnapshot);
@@ -433,17 +462,61 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
     }, delayMs);
   }
 
+  async function checkRemoteRevision(hintRevision = 0) {
+    if (remoteCheckInFlight || busy || !user || !active?.projectId || !navigator.onLine) return;
+    if (document.hidden && !hintRevision) return;
+    remoteCheckInFlight = true;
+    try {
+      const currentProjectId = active.projectId;
+      const currentRevision = active.revision || 0;
+      let latestRevision = hintRevision > currentRevision ? hintRevision : 0;
+      if (!latestRevision) {
+        const items = await client.list();
+        const remote = items.find(p => p.id === currentProjectId && !p.archived_at);
+        if (!remote || remote.head_revision <= currentRevision) return;
+        latestRevision = remote.head_revision;
+      }
+      if (!active || active.projectId !== currentProjectId || latestRevision <= (active.revision || 0)) return;
+      if (snapshotText() === editorSnapshot) {
+        await run(() => open(currentProjectId, latestRevision, { silent: true, preserveCamera: true }));
+      } else if (notifiedRemoteRevision < latestRevision) {
+        notifiedRemoteRevision = latestRevision;
+        conflictPaused = true;
+        showLiveSyncBanner(currentProjectId, latestRevision);
+      }
+    } catch {
+      // Silent background sync check; user can still save/reload normally.
+    } finally {
+      remoteCheckInFlight = false;
+    }
+  }
+  if (syncChannel) {
+    syncChannel.onmessage = event => {
+      const msg = event?.data;
+      if (msg?.type === 'revision-updated' && msg.projectId && msg.projectId === active?.projectId && msg.revision > (active.revision || 0)) {
+        void checkRemoteRevision(msg.revision);
+      }
+    };
+  }
+  const remotePollTimer = setInterval(() => {
+    if (!document.hidden && user && active?.projectId && !busy && navigator.onLine) void checkRemoteRevision();
+  }, 4000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && user && active?.projectId && !busy && navigator.onLine) void checkRemoteRevision();
+  });
+
   window.addEventListener('offline', () => { clearTimeout(autosaveTimer); onSaveState('offline'); });
   window.addEventListener('online', () => {
     onSaveState(snapshotText() === editorSnapshot ? 'saved' : 'dirty');
     scheduleAutosave(1500);
+    void checkRemoteRevision();
   });
 
   find('[data-save]').onclick = () => run(() => saveCurrentScene({ silent: false }));
   // Dev sessions survive refresh; local sessions remain confined to this page.
   if (config.target === 'local') home.hide(false);
   run(restoreAccount);
-  return { detach() { clearTimeout(autosaveTimer); active = undefined; conflictPaused = false; editorSnapshot = undefined; onSaveState('dirty'); }, showHome,
+  return { detach() { clearTimeout(autosaveTimer); hideLiveSyncBanner(); active = undefined; conflictPaused = false; editorSnapshot = undefined; onSaveState('dirty'); }, showHome,
     save() { if (!user) { launch.click(); return; } find('[data-save]').click(); },
     scheduleAutosave,
     canReplaceEditor };

@@ -4,6 +4,7 @@ const projectName = 'All Rise Index';
 const connect = document.querySelector('#connect');
 const disconnect = document.querySelector('#disconnect');
 const status = document.querySelector('#status');
+const syncChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('focus-3d-cloud-sync') : null;
 let connection;
 
 async function readChange(folder) {
@@ -56,6 +57,7 @@ async function sync(link) {
     });
     revision = saved.head_revision;
     link.lastChange = source;
+    syncChannel?.postMessage({ type: 'revision-updated', projectId, revision, source: 'codex-bridge' });
   }
   await refreshState(link, revision);
   if (connection === link) status.textContent = 'เชื่อมต่อ All Rise Index · revision ' + revision;
@@ -88,7 +90,7 @@ async function poll(link) {
         : error.message;
     }
   }
-  if (connection === link) link.timer = setTimeout(() => void poll(link), 5000);
+  if (connection === link) link.timer = setTimeout(() => void poll(link), 2000);
 }
 
 disconnect.onclick = () => stop('หยุดเชื่อมต่อแล้ว');
