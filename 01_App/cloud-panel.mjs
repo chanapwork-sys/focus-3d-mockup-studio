@@ -63,7 +63,16 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
   let coverLoad = 0;
   let autosaveTimer;
   let conflictPaused = false;
+  let pendingInitialProjectId = new URLSearchParams(location.search).get('project');
   let editorSnapshot = JSON.stringify(getSnapshot());
+  const syncProjectUrl = projectId => {
+    try {
+      const url = new URL(location.href);
+      if (projectId) url.searchParams.set('project', projectId);
+      else url.searchParams.delete('project');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch {}
+  };
   const snapshotText = () => JSON.stringify(getSnapshot());
   const confirmDialog = document.createElement('dialog');
   confirmDialog.style.cssText = 'margin:auto;box-sizing:border-box;border:0;border-radius:14px;padding:24px;max-width:min(460px,90vw);box-shadow:0 20px 70px #0005';
@@ -103,7 +112,7 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
       if (!await canReplaceEditor()) { home.hide(); return; }
       await open(project.id, project.head_revision); dialog.close();
     }),
-    onCreate: (name, type) => run(async () => { if (!await canReplaceEditor()) { home.hide(); return; } await newProject(name, type); active = undefined; editorSnapshot = undefined; onSaveState('dirty'); home.hide(); dialog.close(); }),
+    onCreate: (name, type) => run(async () => { if (!await canReplaceEditor()) { home.hide(); return; } await newProject(name, type); active = undefined; syncProjectUrl(null); editorSnapshot = undefined; onSaveState('dirty'); home.hide(); dialog.close(); }),
     onRename: (project, name) => run(async () => {
       try { await client.renameProject(project.id, name); }
       catch (error) {
@@ -119,13 +128,13 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
         if (error.code === 'PGRST202' || error.httpStatus === 404) throw new Error('ต้องรัน migration 20261201000400_manage_project.sql บน Supabase ก่อนใช้เก็บเข้าคลัง');
         throw error;
       }
-      if (active?.projectId === project.id) { active = undefined; editorSnapshot = undefined; onSaveState('dirty'); }
+      if (active?.projectId === project.id) { active = undefined; syncProjectUrl(null); editorSnapshot = undefined; onSaveState('dirty'); }
       status('เก็บโปรเจกต์ “' + project.name + '” เข้าคลังแล้ว');
       await refresh();
     }),
     onSignIn: () => launch.click(), onSignOut: () => find('[data-exit]').click(),
     onRefresh: () => run(refresh) });
-  const showHome = () => { home.show(true); run(restoreAccount); };
+  const showHome = () => { pendingInitialProjectId = null; syncProjectUrl(null); home.show(true); run(restoreAccount); };
   homeButton.onclick = showHome;
   async function loadCovers(items, owner) {
     const load = ++coverLoad;
@@ -178,6 +187,16 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
     for (const project of enriched) {
       addAction(projects, project.name + ' · revision ' + project.head_revision,
         async () => { if (await canReplaceEditor()) return open(project.id, project.head_revision); });
+    }
+    if (pendingInitialProjectId && !active?.projectId) {
+      const targetId = pendingInitialProjectId;
+      pendingInitialProjectId = null;
+      const target = enriched.find(project => project.id === targetId && !project.archived_at);
+      if (target) {
+        await open(target.id, target.head_revision);
+        return;
+      }
+      syncProjectUrl(null);
     }
     void loadCovers(enriched, user.id);
   }
@@ -236,6 +255,7 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
       const scene = await client.open(user.id, projectId, revision);
       await restoreProject(scene, projectId);
       active = { projectId, revision };
+      syncProjectUrl(projectId);
       conflictPaused = false;
       clearTimeout(autosaveTimer);
       editorSnapshot = snapshotText();
@@ -294,6 +314,8 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
       user = undefined;
       coverLoad++;
       active = undefined;
+      pendingInitialProjectId = null;
+      syncProjectUrl(null);
       showAccount();
       home.show();
       find('[data-projects]').replaceChildren();
@@ -375,6 +397,7 @@ export function installCloudPanel({ container, getSnapshot, restoreProject, newP
           return { ...await resume(key), resumed: false };
         });
         active = { projectId, revision: result.revision.revision };
+        syncProjectUrl(projectId);
         conflictPaused = false;
         if (!result.resumed) editorSnapshot = JSON.stringify(editorState);
         onSaveState(result.resumed ? 'dirty' : 'saved', editorSnapshot);

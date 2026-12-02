@@ -2432,7 +2432,7 @@ if (isLoopbackHost || location.protocol === 'https:') {
     const effectiveTarget = config.target ?? defaultTarget;
     if (isLoopbackHost && effectiveTarget !== defaultTarget) throw new Error('Cloud config does not match the preview target');
     if (!isLoopbackHost && !['prod', 'dev'].includes(effectiveTarget)) throw new Error('Unsupported hosted Cloud target');
-    const {installCloudPanel} = await import('./cloud-panel.mjs?v=20261202-1');
+    const {installCloudPanel} = await import('./cloud-panel.mjs?v=20261202-2');
     const capturePreview = () => {
       const attached=controls.object,prevHl=faceHighlight.visible,prevSel=selectionBoxesGroup.visible;
       controls.detach();faceHighlight.visible=false;selectionBoxesGroup.visible=false;
@@ -2461,7 +2461,7 @@ if (isLoopbackHost || location.protocol === 'https:') {
       restoreProject:loadCloudProject, newProject, capturePreview, config:{...config,target:effectiveTarget}});
   }).catch(error => console.warn('Cloud configuration:', error.message));
 }
-async function loadProjectFromUrl(){const params=new URLSearchParams(location.search),project=params.get('project'),artwork=params.get('artwork');if(!project)return;try{const response=await fetch(project);if(!response.ok)throw new Error('อ่านไฟล์โปรเจกต์ไม่ได้');const data=await response.json();
+async function loadProjectFromUrl(){const params=new URLSearchParams(location.search),project=params.get('project'),artwork=params.get('artwork');if(!project||/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(project))return;try{const response=await fetch(project);if(!response.ok)throw new Error('อ่านไฟล์โปรเจกต์ไม่ได้');const data=await response.json();
 await loadCloudProject(params.get('venue')==='napalai'?{...data,venue:'napalai'}:data);cloudPanel?.detach();if(artwork){const artResponse=await fetch(artwork);if(!artResponse.ok)throw new Error('อ่านไฟล์ Artwork ไม่ได้');const blob=await artResponse.blob(),data=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob)});const counters=objects.filter(object=>object.userData.name==='rsifund_counter_150x60x90_v11');counters.forEach(object=>applySurfaceArt(object,data,'all'));status('เปิดโปรเจกต์และแก้ Artwork เคาน์เตอร์แล้ว')}}catch(error){alert('เปิดโปรเจกต์อัตโนมัติไม่ได้: '+error.message)}}loadProjectFromUrl();
 },0);
 async function restoreObjectItem(item){
