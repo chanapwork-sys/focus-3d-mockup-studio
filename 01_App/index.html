@@ -1145,9 +1145,11 @@ function shapeBoothPreset(mesh, preset) {
     const baseGeo=new THREE.CylinderGeometry(0.250,0.258,0.018,36);
     baseGeo.translate(0,yBase+0.009,0);
     sub('Table_Base',baseGeo,darkMetal);
-  }else if(preset==='sofa_2seat_sm003'){
-    // Stock Model SM-003: Modern 2-Seater Sofa 180 x 66 x 88 cm (Seat H 43 cm, Seat D 54 cm)
-    const sxRef=1.80,syRef=0.66,szRef=0.88,yBase=-0.33;
+  }else if(preset==='sofa_2seat_sm003'||preset==='sofa_1seat'){
+    // Stock Model SM-003 (2-Seater 180×66×88 cm) & 1-Seater Single Sofa (90×72×86 cm)
+    const isSingle=preset==='sofa_1seat';
+    const sxRef=isSingle?0.90:1.80,syRef=isSingle?0.72:0.66,szRef=isSingle?0.86:0.88,yBase=-syRef/2;
+    const armW=isSingle?0.14:0.18,armH=isSingle?0.57:0.59,armX=sxRef/2-armW/2,innerW=sxRef-armW*2;
     const toUnit=g=>{g.scale(1/sxRef,1/syRef,1/szRef);return g};
     const sub=(name,geo,mat,keep=false)=>{const m=new THREE.Mesh(toUnit(geo),mat);m.name=name;m.castShadow=true;m.receiveShadow=true;if(keep)m.userData.keepMaterial=true;mesh.add(m);return m};
     const sofaColor=mesh.userData.color||'#d8d4cd';
@@ -1169,34 +1171,41 @@ function shapeBoothPreset(mesh, preset) {
     };
 
     if(mesh.geometry)mesh.geometry.dispose();
-    const deckGeo=mkBevelBox(1.48,0.19,0.84,0.020,0.008);
+    const deckGeo=mkBevelBox(innerW+0.04,0.19,szRef-0.04,0.020,0.008);
     deckGeo.translate(0,yBase+0.165,-0.010);
     mesh.geometry=toUnit(deckGeo);
     mesh.material=sofaMat;
     mesh.castShadow=true;mesh.receiveShadow=true;
 
-    for(const sx of [-0.81,0.81]){
-      const armGeo=mkBevelBox(0.18,0.59,0.88,0.028,0.008);
-      armGeo.translate(sx,yBase+0.365,0);
+    for(const sx of [-armX,armX]){
+      const armGeo=mkBevelBox(armW,armH,szRef,0.028,0.008);
+      armGeo.translate(sx,yBase+0.07+armH/2,0);
       sub(sx<0?'Sofa_ArmL':'Sofa_ArmR',armGeo,sofaMat);
     }
 
-    const backGeo=mkBevelBox(1.46,0.59,0.19,0.022,0.008);
-    backGeo.translate(0,yBase+0.365,-0.345);
+    const backH=syRef-0.07;
+    const backGeo=mkBevelBox(innerW+0.02,backH,0.19,0.022,0.008);
+    backGeo.translate(0,yBase+0.07+backH/2,-szRef/2+0.095);
     sub('Sofa_BackFrame',backGeo,sofaMat);
 
-    for(const sx of [-0.358,0.358]){
-      const cushGeo=mkBevelBox(0.708,0.17,0.54,0.032,0.010);
-      cushGeo.translate(sx,yBase+0.345,0.170);
-      sub(sx<0?'Sofa_SeatL':'Sofa_SeatR',cushGeo,sofaMat);
+    const seatOffsets=isSingle?[0]:[-(innerW/4+0.003),(innerW/4+0.003)];
+    const seatCushW=isSingle?(innerW-0.008):(innerW/2-0.012);
+    const pillW=isSingle?(innerW-0.018):(innerW/2-0.025);
+    const pillH=isSingle?0.29:0.26,pillY=isSingle?0.545:0.525;
+    seatOffsets.forEach((sx,idx)=>{
+      const tag=isSingle?'':(idx===0?'L':'R');
+      const cushGeo=mkBevelBox(seatCushW,0.17,0.54,0.032,0.010);
+      cushGeo.translate(sx,yBase+0.345,szRef/2-0.27);
+      sub('Sofa_Seat'+tag,cushGeo,sofaMat);
 
-      const pillGeo=mkBevelBox(0.695,0.26,0.15,0.030,0.010);
+      const pillGeo=mkBevelBox(pillW,pillH,0.15,0.030,0.010);
       pillGeo.rotateX(-0.14);
-      pillGeo.translate(sx,yBase+0.525,-0.175);
-      sub(sx<0?'Sofa_BackCushionL':'Sofa_BackCushionR',pillGeo,sofaMat);
-    }
+      pillGeo.translate(sx,yBase+pillY,-szRef/2+0.265);
+      sub('Sofa_BackCushion'+tag,pillGeo,sofaMat);
+    });
 
-    for(const [lx,lz,ln] of [[-0.81,0.35,'FL'],[0.81,0.35,'FR'],[-0.81,-0.35,'BL'],[0.81,-0.35,'BR']]){
+    const legZ=szRef/2-0.09;
+    for(const [lx,lz,ln] of [[-armX,legZ,'FL'],[armX,legZ,'FR'],[-armX,-legZ,'BL'],[armX,-legZ,'BR']]){
       const legGeo=new THREE.CylinderGeometry(0.022,0.015,0.070,14);
       legGeo.translate(lx,yBase+0.035,lz);
       sub('Sofa_Leg_'+ln,legGeo,legWood,true);
@@ -2066,7 +2075,7 @@ setTimeout(()=>{
      {id:'foldingTable',label:'โต๊ะพับหน้าขาว 150×75×75',icon:'foldingTable',run:()=>{recordUndo();create('panel',{name:'โต๊ะพับหน้าขาว 150×75×75',presetShape:'folding_table_150x75x75',size:[1.5,.75,.75],position:[0,.375,0],color:'#ffffff',materialFinish:'gloss'});status('เพิ่มโต๊ะพับหน้าขาว 150×75×75 ซม. แล้ว');closeTaskDrawer()}},
      {id:'table',label:'โต๊ะกลม',icon:'furniture',run:()=>{recordUndo();create('panel',{name:'โต๊ะกลม',presetShape:'round_cafe_table',size:[.9,.76,.9],position:[.8,.38,.65],color:'#d8b48a',materialFinish:'satin'});status('เพิ่มโต๊ะกลม (90×76×90 ซม.) แล้ว');closeTaskDrawer()}},
      {id:'chair',label:'เก้าอี้',icon:'chair',run:()=>{recordUndo();create('panel',{name:'เก้าอี้',presetShape:'utility_chair_sm002',size:[.45,.81,.51],position:[0,.405,.6],color:'#f5f3ee',materialFinish:'satin'});status('เพิ่มเก้าอี้ (45×81×51 ซม.) แล้ว');closeTaskDrawer()}},
-     {id:'sofa',label:'โซฟา',icon:'sofa',run:()=>{recordUndo();create('panel',{name:'โซฟา',presetShape:'sofa_2seat_sm003',size:[1.8,.66,.88],position:[0,.33,.4],color:'#d8d4cd'});status('เพิ่มโซฟา (180×66×88 ซม.) แล้ว');closeTaskDrawer()}},
+     {id:'sofa',label:'โซฟา',icon:'sofa',run:()=>{recordUndo();create('panel',{name:'โซฟา',presetShape:'sofa_1seat',size:[.9,.72,.86],position:[0,.36,.4],color:'#d8d4cd'});status('เพิ่มโซฟา 1 ที่นั่ง (90×72×86 ซม.) แล้ว');closeTaskDrawer()}},
      {id:'shelf',label:'ชั้นวาง',icon:'shelf',run:()=>{recordUndo();create('panel',{name:'ชั้นวางสินค้า',presetShape:'display_shelf',size:[.9,1.6,.38],position:[-.8,.8,-.8],color:'#f1f5f9',materialFinish:'satin'});status('เพิ่มชั้นวาง (90×160×38 ซม.) แล้ว');closeTaskDrawer()}},
      {id:'plinth',label:'แท่นโชว์',icon:'stage',run:()=>{recordUndo();create('plinth');status('เพิ่มแท่นโชว์แล้ว');closeTaskDrawer()}},
      {id:'sign',label:'ป้ายแบรนด์',icon:'wall',run:()=>{recordUndo();create('sign');status('เพิ่มป้ายแบรนด์แล้ว');closeTaskDrawer()}}
