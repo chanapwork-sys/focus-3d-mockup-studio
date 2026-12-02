@@ -274,7 +274,7 @@ aside.sidebar{position:fixed!important;left:-9999px!important;top:0!important;wi
 </style></head><body><div class="app"><header><button class="brand" type="button" id="projectHomeLogo" aria-label="กลับหน้าโปรเจกต์ของคุณ" title="กลับหน้าโปรเจกต์ของคุณ"><img class="brandmark" src="../assets/foyer/Ci/Icon-Focus%203D.png" alt=""><span class="brand-copy"><span class="brand-name">FOCUS 3D</span><span class="subtitle">MOCKUP STUDIO</span></span></button><div class="header-actions"><button class="btn" id="addPhotoBackdrop">เพิ่ม Photo Backdrop</button><button class="btn" id="addExhibition">เพิ่มจุด E · นิทรรศการ</button><button class="btn" id="addLandmark">เพิ่มจุด G · Landmark</button><button class="btn" id="addBackdropLogo">เลือก / เพิ่มป้ายโลโก้</button><button class="btn" id="foyerStructure" aria-pressed="true">โครงสร้าง Foyer</button><button class="btn" id="foyerCeiling" aria-pressed="false">ดูเพดาน</button><span class="status" id="status">พร้อมออกแบบ</span><button class="btn" id="saveBtn">บันทึก JSON</button><button class="btn" id="loadBtn">เปิดโปรเจกต์</button><button class="btn dark" id="exportBtn" hidden>ส่งออกภาพ PNG ↗</button><input type="file" id="loadInput" accept="application/json,.json" hidden></div></header><nav class="task-bar" id="taskBar" aria-label="หมวดเครื่องมือหลัก"></nav><section class="task-drawer" id="taskDrawer" hidden></section>
 <aside class="sidebar"><div class="eyebrow">YOUR WORKSPACE</div><p class="intro">คลิกเพิ่มชิ้นส่วน แล้วเลือกวัตถุเพื่อขยับ หมุน หรือปรับขนาดตามต้องการ</p><div class="mini-label">BASIC SHAPES · รูปทรงพื้นฐาน</div><p class="intro" style="margin-bottom:10px">สร้างรูปทรงสำหรับขึ้นโครงบูธ ปรับขนาด สี และ Group ได้</p><div class="objects shapes-grid"><button class="object-btn" data-add="box"><span class="thumb">▰</span><span>สี่เหลี่ยม</span></button><button class="object-btn" data-add="cube"><span class="thumb">◼</span><span>ลูกบาศก์</span></button><button class="object-btn" data-add="panel"><span class="thumb">▭</span><span>แผ่นเรียบ</span></button><button class="object-btn" data-add="cylinder"><span class="thumb">◉</span><span>ทรงกระบอก</span></button><button class="object-btn" data-add="disc"><span class="thumb">●</span><span>วงกลมแบน</span></button><button class="object-btn" data-add="sphere"><span class="thumb">◯</span><span>ทรงกลม</span></button><button class="object-btn" data-add="cone"><span class="thumb">△</span><span>ทรงกรวย</span></button><button class="object-btn" data-add="tube"><span class="thumb">⬡</span><span>ท่อ / เสา</span></button></div><button class="btn full" id="importSvgBtn" style="margin-top:10px">＋ นำเข้า SVG</button><div class="divider"></div><div class="mini-label">MY 3D LIBRARY · GLB / SVG</div><button class="btn full" id="importModelBtn">＋ Import โมเดล .GLB</button><button class="btn full" id="importSvgLibBtn" style="margin-top:7px">＋ นำเข้า SVG</button><input type="file" id="modelFile" accept=".glb,model/gltf-binary" multiple hidden><input type="file" id="svgFile" accept=".svg,image/svg+xml" multiple hidden><div class="item-list" id="modelLibrary" style="margin-top:10px"></div><div class="intro" style="margin-top:8px">เลือก GLB หรือ SVG จากเครื่อง (ไม่เกิน 15 MB/ไฟล์) แล้วคลิกชื่อเพื่อวางซ้ำในฉาก</div><div class="divider"></div><div class="mini-label">ขนาดพื้นที่บูธ (เมตร)</div><div class="field-row" id="floorSizeFields"><div class="field"><label>กว้าง</label><input id="floorW" type="number" min="1" max="30" step=".5" value="3"></div><div class="field"><label>ลึก</label><input id="floorD" type="number" min="1" max="30" step=".5" value="3"></div><div class="field"><label>สูงแนะนำ</label><input id="floorH" type="number" min="1" max="8" step=".1" value="2.5"></div></div><button class="btn full" id="resetScene">รีเซ็ตฉากตัวอย่าง</button><div class="divider"></div><div class="mini-label">ชิ้นส่วนในฉาก</div><div class="intro">กด Shift ค้างแล้วคลิกเลือกหลายชิ้นในฉากหรือในรายการ</div><div class="group-actions"><button class="btn dark" id="groupBtn">Group · ⌘G</button><button class="btn" id="ungroupBtn">Ungroup</button></div><div class="item-list" id="sceneList"></div></aside>
 <main class="surface"><canvas id="viewport"></canvas><div class="floating toolbar"><button class="tool" data-mode="select" title="เลือก (V)">เลือก</button><button class="tool active" data-mode="translate" title="ย้าย (W)">ย้าย</button><button class="tool" data-mode="rotate" title="หมุน (E)">หมุน</button><button class="tool" data-mode="scale" title="ขยาย (R)">ขยาย</button></div><div class="floating viewbar"><button class="btn" id="frontView">ด้านหน้า</button><button class="btn" id="topView">ด้านบน</button><button class="btn" id="isoView">3D</button></div><div class="floating hint" id="canvasHint">เมาส์ซ้าย: เลือก / หมุนกล้อง · ล้อเมาส์: ซูม · เมาส์ขวา: เลื่อนมุมมอง · Shift+คลิก: เลือกหลายชิ้น · V / W / E / R · ⌘/Ctrl+G: จัดกลุ่ม · Delete: ลบ</div><button type="button" class="hint-toggle" id="hintToggle" title="ดูคีย์ลัดและการควบคุมกล้อง">? วิธีใช้</button></main>
-<aside class="inspector"><div class="panel-title" id="inspectorTitle">Object Properties</div><div class="panel-sub" id="inspectorSub">แก้ไขวัตถุที่เลือกในฉาก</div><div class="selection" id="selectedName">เลือกวัตถุในฉากหรือจากรายการด้านซ้าย</div><div id="multiSelectActions" hidden style="margin:-10px 0 16px;display:grid;gap:8px"><div id="inspectorAlignMount"></div><div class="button-row" style="flex-wrap:wrap"><button type="button" class="btn dark" id="multiGroupBtn">⊞ จัดกลุ่ม (Group)</button><button type="button" class="btn" id="multiMakePartBtn" style="background:#f5f3ff;border-color:#c4b5fd;color:#4c1d95">🧩 รวมเป็น 1 ชิ้นผลิต</button><button type="button" class="btn warn" id="multiDeleteBtn">🗑 ลบที่เลือก</button><button type="button" class="btn" id="multiClearBtn">ยกเลิกเลือก</button></div></div><div id="foyerClearance" class="selection" style="line-height:1.55" aria-live="polite">เลือกชิ้นงานเพื่อเช็กความสูงใต้เพดาน</div><div id="properties"><div class="insp-tabs" id="inspectorTabs" role="tablist"><button type="button" class="insp-tab active" data-insp-tab="object" role="tab" aria-selected="true">วัตถุ</button><button type="button" class="insp-tab" data-insp-tab="image" role="tab" aria-selected="false">ภาพ</button><button type="button" class="insp-tab" data-insp-tab="material" role="tab" aria-selected="false">วัสดุ</button></div><div class="insp-pane" data-insp-pane="object"><div class="mini-label">ตำแหน่ง (Location) · ม.</div><div class="field-row"><div class="field"><label>X</label><input id="px" type="number" step=".1"></div><div class="field"><label>Y</label><input id="py" type="number" step=".1"></div><div class="field"><label>Z</label><input id="pz" type="number" step=".1"></div></div><div class="mini-label">ขนาด (Size) · ม.</div><div class="field-row"><div class="field"><label>กว้าง (W)</label><input id="sx" type="number" min=".001" step=".005"></div><div class="field"><label>สูง (H)</label><input id="sy" type="number" min=".001" step=".005"></div><div class="field"><label>ลึก (D)</label><input id="sz" type="number" min=".001" step=".005"></div></div><div class="field"><label>หมุนแกน Y (องศา)</label><input id="rotation" type="number" step="15"></div><div class="button-row" id="kioskScreenAction" hidden style="margin-bottom:8px"><button type="button" class="btn dark" id="changeScreenImageBtn">🖼 เปลี่ยนภาพหน้าจอ</button></div><div class="button-row" id="groupInspectorAction" hidden style="margin-bottom:8px"><button type="button" class="btn" id="inspectorUngroupBtn">⇶ แยกกลุ่ม (Ungroup)</button></div><div class="button-row"><button class="btn" id="duplicateBtn">ทำสำเนา</button><button class="btn warn" id="deleteBtn">ลบวัตถุ</button></div></div><div class="insp-pane" data-insp-pane="image" hidden><div class="mini-label" style="margin-bottom:8px">ภาพวางบนแต่ละด้าน (Artwork per Face)</div><div class="face-list" id="faceSummaryList"></div><div class="field"><label>Artwork สำหรับผนัง / ป้าย / จอ (JPG, PNG)</label><input id="artwork" type="file" accept="image/*"></div></div><div class="insp-pane" data-insp-pane="material" hidden><div class="field"><label>สีวัสดุ</label><input id="color" type="color" value="#dfd6c9"></div></div></div><div class="notice">ต้นแบบนี้ทำงานในเบราว์เซอร์ ไม่ต้องสมัครสมาชิก ขนาดเป็นหน่วยเมตร บันทึกไฟล์ JSON ไว้กลับมาแก้ไขภายหลังได้ ไฟล์โปรเจกต์ V2 รวมข้อมูล GLB ที่นำเข้าไว้ด้วย (ไฟล์ JSON อาจมีขนาดใหญ่)</div></aside></div>
+<aside class="inspector"><div class="panel-title" id="inspectorTitle">Object Properties</div><div class="panel-sub" id="inspectorSub">แก้ไขวัตถุที่เลือกในฉาก</div><div class="selection" id="selectedName">เลือกวัตถุในฉากหรือจากรายการด้านซ้าย</div><div id="multiSelectActions" hidden style="margin:-10px 0 16px;display:grid;gap:8px"><div id="inspectorAlignMount"></div><div class="button-row" style="flex-wrap:wrap"><button type="button" class="btn dark" id="multiGroupBtn">⊞ จัดกลุ่ม (Group)</button><button type="button" class="btn" id="multiMakePartBtn" style="background:#f5f3ff;border-color:#c4b5fd;color:#4c1d95">🧩 รวมเป็น 1 ชิ้นผลิต</button><button type="button" class="btn" id="multiLockBtn">🔒 ล็อก/ปลดล็อก</button><button type="button" class="btn warn" id="multiDeleteBtn">🗑 ลบที่เลือก</button><button type="button" class="btn" id="multiClearBtn">ยกเลิกเลือก</button></div></div><div id="foyerClearance" class="selection" style="line-height:1.55" aria-live="polite">เลือกชิ้นงานเพื่อเช็กความสูงใต้เพดาน</div><div id="properties"><div class="insp-tabs" id="inspectorTabs" role="tablist"><button type="button" class="insp-tab active" data-insp-tab="object" role="tab" aria-selected="true">วัตถุ</button><button type="button" class="insp-tab" data-insp-tab="image" role="tab" aria-selected="false">ภาพ</button><button type="button" class="insp-tab" data-insp-tab="material" role="tab" aria-selected="false">วัสดุ</button></div><div class="insp-pane" data-insp-pane="object"><div class="mini-label">ตำแหน่ง (Location) · ม.</div><div class="field-row"><div class="field"><label>X</label><input id="px" type="number" step=".1"></div><div class="field"><label>Y</label><input id="py" type="number" step=".1"></div><div class="field"><label>Z</label><input id="pz" type="number" step=".1"></div></div><div class="mini-label">ขนาด (Size) · ม.</div><div class="field-row"><div class="field"><label>กว้าง (W)</label><input id="sx" type="number" min=".001" step=".005"></div><div class="field"><label>สูง (H)</label><input id="sy" type="number" min=".001" step=".005"></div><div class="field"><label>ลึก (D)</label><input id="sz" type="number" min=".001" step=".005"></div></div><div class="field"><label>หมุนแกน Y (องศา)</label><input id="rotation" type="number" step="15"></div><div class="button-row" id="kioskScreenAction" hidden style="margin-bottom:8px"><button type="button" class="btn dark" id="changeScreenImageBtn">🖼 เปลี่ยนภาพหน้าจอ</button></div><div class="button-row" id="groupInspectorAction" hidden style="margin-bottom:8px"><button type="button" class="btn" id="inspectorUngroupBtn">⇶ แยกกลุ่ม (Ungroup)</button></div><div class="button-row" style="margin-bottom:8px"><button type="button" class="btn" id="lockObjectBtn" style="width:100%">🔒 ล็อกวัตถุ</button></div><div class="button-row"><button class="btn" id="duplicateBtn">ทำสำเนา</button><button class="btn warn" id="deleteBtn">ลบวัตถุ</button></div></div><div class="insp-pane" data-insp-pane="image" hidden><div class="mini-label" style="margin-bottom:8px">ภาพวางบนแต่ละด้าน (Artwork per Face)</div><div class="face-list" id="faceSummaryList"></div><div class="field"><label>Artwork สำหรับผนัง / ป้าย / จอ (JPG, PNG)</label><input id="artwork" type="file" accept="image/*"></div></div><div class="insp-pane" data-insp-pane="material" hidden><div class="field"><label>สีวัสดุ</label><input id="color" type="color" value="#dfd6c9"></div></div></div><div class="notice">ต้นแบบนี้ทำงานในเบราว์เซอร์ ไม่ต้องสมัครสมาชิก ขนาดเป็นหน่วยเมตร บันทึกไฟล์ JSON ไว้กลับมาแก้ไขภายหลังได้ ไฟล์โปรเจกต์ V2 รวมข้อมูล GLB ที่นำเข้าไว้ด้วย (ไฟล์ JSON อาจมีขนาดใหญ่)</div></aside></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -548,7 +548,7 @@ function faceMaterials(object,face='all'){
 }
 function makeFaceMaterials(object){object.traverse(node=>{if(!node.isMesh||Array.isArray(node.material))return;if(node.geometry?.type==='BoxGeometry')node.material=Array.from({length:6},()=>node.material.clone());else if(node.geometry?.type==='CylinderGeometry')node.material=Array.from({length:3},()=>node.material.clone())})}
 function resolvedSurfaceFace(object,face){if(face!=='visible')return face;const view=camera.getWorldPosition(new THREE.Vector3());object.worldToLocal(view);const axes=[['right','left',view.x],['top','bottom',view.y],['front','back',view.z]].sort((a,b)=>Math.abs(b[2])-Math.abs(a[2]));return axes[0][2]>=0?axes[0][0]:axes[0][1]}
-function placeOnFloor(object=selected){if(!object||object.userData.type==='group'&&object.children.length===0)return;object.updateWorldMatrix(true,true);const bounds=new THREE.Box3().setFromObject(object);if(bounds.isEmpty())return;object.position.y-=bounds.min.y;syncFields();status('วาง “'+object.userData.name+'” บนพื้นแล้ว')}
+function placeOnFloor(object=selected){if(!object||object.userData.type==='group'&&object.children.length===0)return;if(typeof isObjectLocked==='function'&&isObjectLocked(object)){status('วัตถุนี้ถูกล็อกอยู่ — กดปลดล็อกก่อนย้าย');return}object.updateWorldMatrix(true,true);const bounds=new THREE.Box3().setFromObject(object);if(bounds.isEmpty())return;object.position.y-=bounds.min.y;syncFields();status('วาง “'+object.userData.name+'” บนพื้นแล้ว')}
 function setFrontArtworkZoom(object,zoom){
  const panel=object?.getObjectByName?.('Front_Artwork_Panel'),texture=panel?.material?.map;if(!texture)return;
  panel.geometry.computeBoundingBox();panel.updateWorldMatrix(true,false);const value=Math.max(1,Math.min(3,Number(zoom)||1)),size=panel.geometry.boundingBox.getSize(new THREE.Vector3()),worldScale=panel.getWorldScale(new THREE.Vector3());size.x*=Math.abs(worldScale.x);size.y*=Math.abs(worldScale.y);
@@ -1413,9 +1413,9 @@ if(type==='panel' && mesh.userData.name==='ฮอลล์ · ผนังหล
     shapeHallSeat(mesh,name.includes('เก้าอี้')?'sofa':'back');
     if(/^#c89539$/i.test(surfaceColors.all||''))surfaceColors.all='#e7d8bf';
   }
-}if(type==='panel' && mesh.userData.name.startsWith('E · จอ ')) shapeExhibitionKiosk(mesh);if(opts.presetShape){mesh.userData.presetShape=opts.presetShape;if(!figure)shapeBoothPreset(mesh,opts.presetShape)}mesh.userData.artworks={};mesh.userData.surfaceColors={};mesh.userData.artworkTransforms=opts.artworkTransforms?structuredClone(opts.artworkTransforms):{};if(opts.hidden)mesh.visible=false;Object.entries(surfaceColors).filter(([,color])=>color).forEach(([face,color])=>{faceMaterials(mesh,face).forEach(material=>material.color.set(color));mesh.userData.surfaceColors[face]=color});if(type==='panel' && mesh.userData.name==='ฮอลล์ · เวทีหลัก')applyStageCarpet(mesh.material[2]);if(type==='panel' && venueCarpetSurfaces.has(mesh.userData.name)) applyVenueCarpet(mesh.material[2],mesh.scale.x,mesh.scale.z);Object.entries(artworks).forEach(([face,data])=>applySurfaceArt(mesh,data,face));if(opts.materialFinish)applyMaterialFinish(mesh,opts.materialFinish);if(shadingMode!=='render')applyShadingToObject(mesh,shadingMode);if(selected===mesh)syncFields();return mesh};
+}if(type==='panel' && mesh.userData.name.startsWith('E · จอ ')) shapeExhibitionKiosk(mesh);if(opts.presetShape){mesh.userData.presetShape=opts.presetShape;if(!figure)shapeBoothPreset(mesh,opts.presetShape)}mesh.userData.artworks={};mesh.userData.surfaceColors={};mesh.userData.artworkTransforms=opts.artworkTransforms?structuredClone(opts.artworkTransforms):{};if(opts.hidden)mesh.visible=false;if(opts.locked)mesh.userData.locked=true;Object.entries(surfaceColors).filter(([,color])=>color).forEach(([face,color])=>{faceMaterials(mesh,face).forEach(material=>material.color.set(color));mesh.userData.surfaceColors[face]=color});if(type==='panel' && mesh.userData.name==='ฮอลล์ · เวทีหลัก')applyStageCarpet(mesh.material[2]);if(type==='panel' && venueCarpetSurfaces.has(mesh.userData.name)) applyVenueCarpet(mesh.material[2],mesh.scale.x,mesh.scale.z);Object.entries(artworks).forEach(([face,data])=>applySurfaceArt(mesh,data,face));if(opts.materialFinish)applyMaterialFinish(mesh,opts.materialFinish);if(shadingMode!=='render')applyShadingToObject(mesh,shadingMode);if(selected===mesh)syncFields();return mesh};
 applyArt=function(mesh,data){applySurfaceArt(mesh,data,'all')};
-serialize=function(object){const data=baseSerialize(object);data.partId=object.userData.partId;if(object.userData.partSpec&&Object.keys(object.userData.partSpec).length)data.partSpec=object.userData.partSpec;data.artworks=object.userData.artworks||{};data.surfaceColors=object.userData.surfaceColors||{};if(object.userData.artworkTransforms&&Object.keys(object.userData.artworkTransforms).length)data.artworkTransforms=structuredClone(object.userData.artworkTransforms);data.artworkZoom=object.userData.artworkZoom||1;if(object.userData.materialFinish&&object.userData.materialFinish!=='matte')data.materialFinish=object.userData.materialFinish;if(object.userData.presetShape)data.presetShape=object.userData.presetShape;if(object.userData.type==='svg')data.svgAspect=object.userData.svgAspect||1;if(object.userData.counterFinish)data.counterFinish=object.userData.counterFinish;if(!object.visible)data.hidden=true;return data};
+serialize=function(object){const data=baseSerialize(object);data.partId=object.userData.partId;if(object.userData.partSpec&&Object.keys(object.userData.partSpec).length)data.partSpec=object.userData.partSpec;data.artworks=object.userData.artworks||{};data.surfaceColors=object.userData.surfaceColors||{};if(object.userData.artworkTransforms&&Object.keys(object.userData.artworkTransforms).length)data.artworkTransforms=structuredClone(object.userData.artworkTransforms);data.artworkZoom=object.userData.artworkZoom||1;if(object.userData.materialFinish&&object.userData.materialFinish!=='matte')data.materialFinish=object.userData.materialFinish;if(object.userData.presetShape)data.presetShape=object.userData.presetShape;if(object.userData.type==='svg')data.svgAspect=object.userData.svgAspect||1;if(object.userData.counterFinish)data.counterFinish=object.userData.counterFinish;if(!object.visible)data.hidden=true;if(object.userData.locked)data.locked=true;return data};
 
 const surfaceField=document.createElement('div');surfaceField.className='field';surfaceField.innerHTML='<label>พื้นผิว / ด้านที่แก้ไข</label><select id="surface"><option value="visible">ด้านที่กำลังมองเห็น</option><option value="all">ทุกด้าน</option><option value="front">ด้านหน้า</option><option value="back">ด้านหลัง</option><option value="left">ด้านซ้าย</option><option value="right">ด้านขวา</option><option value="top">ด้านบน</option><option value="bottom">ด้านล่าง</option></select><small id="surfaceHelp" style="color:#8a8690;line-height:1.45">เลือกด้านสำหรับเปลี่ยนสีหรือภาพแยกอิสระ</small>';
 $('color').closest('.field').before(surfaceField);const surface=$('surface');
@@ -1909,6 +1909,7 @@ setTimeout(()=>{
   toggleItemVis:svgWrap('<rect x="4" y="6" width="14" height="5" rx="1.5" fill="#dbeafe"/><rect x="4" y="14" width="14" height="5" rx="1.5" fill="#fff"/><path d="M16 23.5c2.2-3 4.5-4.5 7-4.5s4.8 1.5 7 4.5c-2.2 3-4.5 4.5-7 4.5s-4.8-1.5-7-4.5z" fill="#fff"/><circle cx="23" cy="23.5" r="2" fill="#2456d8" stroke="#2456d8"/>'),
   toggleWalls:svgWrap('<polygon points="4,8 21,4 21,21 4,25" fill="#dbeafe" stroke="#1e2430"/><ellipse cx="22.5" cy="22.5" rx="7" ry="4.5" fill="#fff" stroke="#1e2430"/><circle cx="22.5" cy="22.5" r="2" fill="#2456d8" stroke="#2456d8"/><path d="m16.5 27.5 12-10" stroke="#1e2430" stroke-width="2"/>'),
   toggleCeilings:svgWrap('<polygon points="4,10 16,5 28,10 16,15" fill="#dbeafe" stroke="#1e2430"/><path d="M7,13v7M25,13v3" stroke="#94a3b8" stroke-dasharray="2 2"/><ellipse cx="22.5" cy="22.5" rx="7" ry="4.5" fill="#fff" stroke="#1e2430"/><circle cx="22.5" cy="22.5" r="2" fill="#2456d8" stroke="#2456d8"/><path d="m16.5 27.5 12-10" stroke="#1e2430" stroke-width="2"/>'),
+  toggleLock:svgWrap('<rect x="7" y="14" width="18" height="13" rx="3" fill="#fef3c7" stroke="#1e2430"/><path d="M11 14v-3.5a5 5 0 0 1 10 0V14" fill="none" stroke="#1e2430"/><circle cx="16" cy="20.5" r="1.8" fill="#1e2430"/>'),
   togglePillars:svgWrap('<polygon points="7,5 12,3 17,5 17,24 12,26 7,24" fill="#fff"/><polygon points="7,5 12,7 12,26 7,24" fill="#dbeafe" stroke="none"/><path d="M7 5 12 3 17 5v19l-5 2-5-2zM7 5l5 2 5-2M12 7v19"/><ellipse cx="22.5" cy="22.5" rx="7" ry="4.5" fill="#fff" stroke="#1e2430"/><circle cx="22.5" cy="22.5" r="2" fill="#2456d8" stroke="#2456d8"/><path d="m16.5 27.5 12-10" stroke="#1e2430" stroke-width="2"/>'),
   isolate:svgWrap('<rect x="5" y="5" width="22" height="22" rx="3" stroke-dasharray="3 2.5"/><path d="M16 10.5 21.5 13.5v5L16 21.5l-5.5-3v-5z" fill="#dbeafe" stroke="#2456d8"/>'),
   showAll:svgWrap('<path d="M4 17c3.2-5 7.2-7.5 12-7.5S24.8 12 28 17c-3.2 5-7.2 7.5-12 7.5S7.2 22 4 17z" fill="#fff"/><circle cx="16" cy="17" r="3.6" fill="#dbeafe" stroke="#2456d8"/><path d="M16 4v3M10 6l1.5 2.5M22 6l-1.5 2.5" stroke="#2456d8"/>'),
@@ -2119,6 +2120,7 @@ setTimeout(()=>{
    {id:'ungroup',label:'ยกเลิกกลุ่ม',icon:'ungroup',shortcut:'⌘/Ctrl+Shift+G',disabled:()=>!selected||(selected.userData.type!=='group'&&!groupFor(selected)),run:()=>{recordUndo();ungroup();closeTaskDrawer()}},
    {id:'align',label:'จัดแนว (Align)',icon:'align',sub:'align',disabled:()=>!selected&&!multi.size,run:()=>{openTaskSub=openTaskSub==='align'?null:'align';renderTaskDrawer()}},
    {id:'duplicate',label:'ทำสำเนา',icon:'duplicate',shortcut:'⌘/Ctrl+D',disabled:()=>!selected,run:()=>{recordUndo();copy();closeTaskDrawer()}},
+   {id:'toggleLock',label:'ล็อก/ปลดล็อก',icon:'toggleLock',active:()=>Boolean(selected&&isObjectLocked(selected)),disabled:()=>!selected&&!multi.size,run:()=>{toggleSelectedLock();renderTaskDrawer()}},
    {id:'delete',label:'ลบ',icon:'delete',shortcut:'Delete',disabled:()=>!selected&&!multi.size,run:()=>{recordUndo();remove();closeTaskDrawer()}},
    {id:'measure',label:'วัดระยะ',icon:'measure',active:()=>measureMode,run:()=>{measureBtn.click();closeTaskDrawer()}}
   ]},
@@ -2181,10 +2183,15 @@ setTimeout(()=>{
      const nameBtn=document.createElement('button');nameBtn.type='button';nameBtn.className='vis-row-name';
      nameBtn.textContent=(obj.userData.type==='group'?'▣ ':'')+`${obj.userData.name} · #${obj.userData.id}`;
      nameBtn.onclick=e=>{select(obj,e.shiftKey,Boolean(groupFor(obj)));renderTaskDrawer()};
+     const locked=isObjectLocked(obj);
+     const lockBtn=document.createElement('button');lockBtn.type='button';lockBtn.className='vis-eye'+(locked?' off':'');
+     lockBtn.textContent=locked?'🔒':'🔓';lockBtn.title=locked?'ปลดล็อกวัตถุนี้':'ล็อกวัตถุนี้';
+     if(locked){lockBtn.style.background='#fef3c7';lockBtn.style.borderColor='#f59e0b';lockBtn.style.color='#92400e'}
+     lockBtn.onclick=e=>{e.stopPropagation();setObjectLocked(obj,!locked);renderTaskDrawer()};
      const eye=document.createElement('button');eye.type='button';eye.className='vis-eye'+(obj.visible?'':' off');
      eye.textContent=obj.visible?'👁':'ซ่อน';eye.title=obj.visible?'ซ่อนวัตถุนี้':'แสดงวัตถุนี้';
      eye.onclick=e=>{e.stopPropagation();setObjectVisible(obj,!obj.visible);renderTaskDrawer()};
-     row.append(nameBtn,eye);list.append(row);
+     row.append(nameBtn,lockBtn,eye);list.append(row);
    });
    return wrap;
  }
@@ -2389,7 +2396,7 @@ setTimeout(()=>{
    if(cloudPanel?.showHome) cloudPanel.showHome();
    else status('หน้าโปรเจกต์พร้อมใช้งานเมื่อเชื่อมต่อ Cloud');
  };
- const projectData=()=>({version:6,projectType,venue:venueEnabled?'napalai':undefined,app:'Booth Studio 3D',projectName:$('projectName').value.trim()||'โปรเจกต์ใหม่',camera:cameraState(),cameraLocked,cameraViews:cameraViews.map(view=>({name:view.name,state:view.state})),groups:groups.map(g=>({id:g.userData.id,assemblyId:g.userData.assemblyId||g.userData.id,name:g.userData.name,members:g.children.map(o=>o.userData.id),...(g.userData.partSpec&&Object.keys(g.userData.partSpec).length?{partSpec:g.userData.partSpec}:{}),position:g.position.toArray(),scale:g.scale.toArray(),quaternion:g.quaternion.toArray()})),...(productionParts.length?{productionParts:serializeProductionParts()}:{}),assets:[...library].map(([id,obj])=>({id,name:obj.name,...(obj.kind?{kind:obj.kind}:{}),data:obj.data})),floor:{width:floorW,depth:floorD,height:floorH,color:'#'+floorMat.color.getHexString(),pattern:floor.userData.pattern||'solid'},lighting:lighting(),objects:objects.map(serialize)});
+ const projectData=()=>({version:6,projectType,venue:venueEnabled?'napalai':undefined,app:'Booth Studio 3D',projectName:$('projectName').value.trim()||'โปรเจกต์ใหม่',camera:cameraState(),cameraLocked,cameraViews:cameraViews.map(view=>({name:view.name,state:view.state})),groups:groups.map(g=>({id:g.userData.id,assemblyId:g.userData.assemblyId||g.userData.id,name:g.userData.name,members:g.children.map(o=>o.userData.id),...(g.userData.partSpec&&Object.keys(g.userData.partSpec).length?{partSpec:g.userData.partSpec}:{}),...(g.userData.locked?{locked:true}:{}),position:g.position.toArray(),scale:g.scale.toArray(),quaternion:g.quaternion.toArray()})),...(productionParts.length?{productionParts:serializeProductionParts()}:{}),assets:[...library].map(([id,obj])=>({id,name:obj.name,...(obj.kind?{kind:obj.kind}:{}),data:obj.data})),floor:{width:floorW,depth:floorD,height:floorH,color:'#'+floorMat.color.getHexString(),pattern:floor.userData.pattern||'solid'},lighting:lighting(),objects:objects.map(serialize)});
  let savedEditorState=JSON.stringify(projectData()), savingEditor=false, saveFailed=false, saveOffline=!navigator.onLine, lastObservedState=savedEditorState;
  const updateSaveIndicator=()=>{try{$('projectName').title=$('projectName').value;const currentState=JSON.stringify(projectData());const offline=saveOffline||!navigator.onLine;saveIndicator.textContent=savingEditor?'กำลังบันทึก':offline?'ออฟไลน์':saveFailed?'บันทึกไม่สำเร็จ':savedEditorState!==null&&currentState===savedEditorState?'บันทึกแล้ว':'ยังไม่ได้บันทึก';if(currentState!==lastObservedState){lastObservedState=currentState;if(savedEditorState===null||currentState!==savedEditorState)cloudPanel?.scheduleAutosave?.()}}catch{saveIndicator.textContent='ยังไม่ได้บันทึก'}};
  const onSaveState=(state,value)=>{savingEditor=state==='saving';saveFailed=state==='error';saveOffline=state==='offline';if(state==='saved'){savedEditorState=value;lastObservedState=value}else if(state==='dirty'||state==='error')savedEditorState=null;updateSaveIndicator()};
@@ -2489,7 +2496,7 @@ function setToolMode(mode){
   document.querySelectorAll('.toolbar [data-mode],.cmd-card[data-tool-mode]').forEach(el=>el.classList.toggle('active',(el.dataset.mode||el.dataset.toolMode)===mode));
   if(mode==='select'){controls.detach();status('โหมด เลือกวัตถุ');return}
   controls.setMode(mode);
-  if(selected&&selected.visible)controls.attach(selected);
+  if(selected&&selected.visible&&!isObjectLocked(selected))controls.attach(selected);
   const labels={translate:'ย้าย',rotate:'หมุน',scale:'ขยาย'};
   status('โหมด '+(labels[mode]||mode));
 }
@@ -2527,6 +2534,26 @@ function setObjectVisible(obj,vis){
   }
   updateFaceHighlight();refreshList();syncFields();refreshTaskDrawerIfOpen();
 }
+function isObjectLocked(o){return Boolean(o?.userData?.locked||groupFor(o)?.userData?.locked)}
+function setObjectLocked(obj,locked){
+  if(!obj)return;
+  obj.userData.locked=Boolean(locked);
+  if(obj.userData?.type==='group'){for(const c of obj.children)c.userData.locked=Boolean(locked)}
+  if(selected===obj||(obj.userData?.type==='group'&&obj.children.includes(selected))){
+    if(isObjectLocked(selected))controls.detach();
+    else if(selected.visible&&toolMode!=='select')controls.attach(selected);
+  }
+  refreshList();syncFields();refreshTaskDrawerIfOpen();
+}
+function toggleSelectedLock(){
+  const targets=multi.size?[...multi]:selected?[selected]:[];
+  if(!targets.length){status('กรุณาเลือกวัตถุก่อน');return}
+  const nextLock=!targets.every(isObjectLocked);
+  targets.forEach(o=>setObjectLocked(o,nextLock));
+  status(nextLock?`🔒 ล็อกวัตถุแล้ว (${targets.length} ชิ้น) — ย้าย/แก้ขนาด/ลบไม่ได้จนกว่าจะปลดล็อก`:`🔓 ปลดล็อกวัตถุแล้ว (${targets.length} ชิ้น)`);
+}
+if($('lockObjectBtn'))$('lockObjectBtn').onclick=()=>toggleSelectedLock();
+if($('multiLockBtn'))$('multiLockBtn').onclick=()=>toggleSelectedLock();
 function isCategoryHidden(matchFn){
   const items=objects.filter(matchFn);
   return items.length?items.every(o=>!o.visible):false;
@@ -2682,7 +2709,7 @@ function select(mesh,add=false,allowMember=false){
    selected=multi.size===1?[...multi][0]:null;
  }else{multi=new Set(mesh?[mesh]:[]);selected=mesh}
  controls.detach();
- if(selected&&selected.visible&&toolMode!=='select')controls.attach(selected);
+ if(selected&&selected.visible&&!isObjectLocked(selected)&&toolMode!=='select')controls.attach(selected);
  syncFields();refreshList();refreshTaskDrawerIfOpen();
 }
 function syncFields(){
@@ -2692,7 +2719,7 @@ function syncFields(){
  const fc=$('foyerClearance'),sn=$('selectedName'),it=$('inspectorTitle'),isub=$('inspectorSub');
  if(fc)fc.hidden=!(active&&typeof venueEnabled!=='undefined'&&venueEnabled);
  if(it)it.textContent=n>1?`เลือกอยู่ ${n} ชิ้น`:active?(selected.userData.name||'วัตถุ'):'Object Properties';
- if(isub)isub.textContent=n>1?'กด จัดกลุ่ม เพื่อรวมชิ้นที่เลือกหรือกดลบพร้อมกัน':active?`รหัส #${selected.userData.id||'Group'}${selected.visible?'':' · ซ่อนอยู่'}`:'ยังไม่ได้เลือกวัตถุ';
+ if(isub)isub.textContent=n>1?'กด จัดกลุ่ม เพื่อรวมชิ้นที่เลือกหรือกดลบพร้อมกัน':active?`รหัส #${selected.userData.id||'Group'}${selected.visible?'':' · ซ่อนอยู่'}${isObjectLocked(selected)?' · 🔒 ล็อกอยู่':''}`:'ยังไม่ได้เลือกวัตถุ';
  sn.style.display=active?'none':'';
  sn.textContent=n>1?`เลือก ${n} ชิ้น · Shift+คลิก เพื่อเพิ่ม/ลดชิ้น หรือกดจัดกลุ่มด้านล่าง`:'เลือกวัตถุในฉากหรือจากรายการด้านซ้าย (กด Shift+คลิก เลือกหลายชิ้น)';
  const msa=$('multiSelectActions'),mgb=$('multiGroupBtn');
@@ -2708,7 +2735,12 @@ function syncFields(){
  if(typeof schedulePartsLiveSync==='function')schedulePartsLiveSync();
  syncSelectionOutlines(true);
  if(!active){updateFaceHighlight();return}
- for(const [id,val] of Object.entries({px:selected.position.x,py:selected.position.y,pz:selected.position.z,sx:selected.scale.x,sy:selected.scale.y,sz:selected.scale.z,rotation:THREE.MathUtils.radToDeg(selected.rotation.y)})){$(id).value=Number(val.toFixed(3))}
+ const locked=isObjectLocked(selected);
+ for(const [id,val] of Object.entries({px:selected.position.x,py:selected.position.y,pz:selected.position.z,sx:selected.scale.x,sy:selected.scale.y,sz:selected.scale.z,rotation:THREE.MathUtils.radToDeg(selected.rotation.y)})){$(id).value=Number(val.toFixed(3));$(id).disabled=locked}
+ if($('deleteBtn'))$('deleteBtn').disabled=locked;
+ if($('placeOnFloorBtn'))$('placeOnFloorBtn').disabled=locked;
+ const lb=$('lockObjectBtn');
+ if(lb){lb.textContent=locked?'🔓 ปลดล็อกวัตถุ':'🔒 ล็อกวัตถุ';lb.style.background=locked?'#fef3c7':'';lb.style.borderColor=locked?'#f59e0b':'';lb.style.color=locked?'#92400e':''}
  $('color').value=objectColor(selected);
  $('artwork').disabled=selected.userData.type==='group';
 }
@@ -2719,19 +2751,23 @@ function refreshList(){
   const b=document.createElement('button');b.className='scene-item'+(multi.has(obj)||selected===obj?' active':'')+(obj.userData.type==='group'?' group-item':'');b.style.paddingLeft=indent?'24px':'10px';
   if(!obj.visible)b.style.opacity='.58';
   const t=document.createElement('span');t.textContent=(obj.userData.type==='group'?'▣ ':'')+obj.userData.name;
-  const small=document.createElement('small');small.textContent=obj.visible?caption:caption+' · ซ่อน';
+  const small=document.createElement('small');small.textContent=(obj.visible?caption:caption+' · ซ่อน')+(isObjectLocked(obj)?' · 🔒':'');
   b.append(t,small);b.onclick=e=>select(obj,e.shiftKey);
+  const locked=isObjectLocked(obj);
+  const lockBtn=document.createElement('button');lockBtn.type='button';lockBtn.className='scene-eye-btn'+(locked?' is-off':'');
+  lockBtn.textContent=locked?'🔒':'🔓';lockBtn.title=locked?'ปลดล็อกวัตถุนี้':'ล็อกวัตถุนี้';
+  lockBtn.onclick=e=>{e.stopPropagation();setObjectLocked(obj,!locked)};
   const eye=document.createElement('button');eye.type='button';eye.className='scene-eye-btn'+(obj.visible?'':' is-off');
   eye.textContent=obj.visible?'👁':'ซ่อน';eye.title=obj.visible?'ซ่อนวัตถุนี้':'แสดงวัตถุนี้';
   eye.onclick=e=>{e.stopPropagation();setObjectVisible(obj,!obj.visible)};
-  wrap.append(b,eye);list.append(wrap);
+  wrap.append(b,lockBtn,eye);list.append(wrap);
  };
  for(const g of groups){addRow(g,`${g.children.length} ชิ้น`);for(const child of g.children)addRow(child,`#${child.userData.id}`,true)}
  for(const o of objects)if(!groupFor(o))addRow(o,`#${o.userData.id}`);
 }
 function makeGroup(members,opts={}){
  if(members.length<2)return;
- const g=new THREE.Group();g.userData={type:'group',id:opts.id||'group_'+groupSeq++,assemblyId:opts.assemblyId||opts.id||('asm_'+crypto.randomUUID().slice(0,8)),name:opts.name||'Group '+groupSeq,partSpec:opts.partSpec?structuredClone(opts.partSpec):{}};
+ const g=new THREE.Group();g.userData={type:'group',id:opts.id||'group_'+groupSeq++,assemblyId:opts.assemblyId||opts.id||('asm_'+crypto.randomUUID().slice(0,8)),name:opts.name||'Group '+groupSeq,partSpec:opts.partSpec?structuredClone(opts.partSpec):{},locked:Boolean(opts.locked)};
  const center=new THREE.Vector3();members.forEach(o=>{o.getWorldPosition(_tmp);center.add(_tmp)});center.multiplyScalar(1/members.length);
  scene.add(g);g.position.copy(center);
  for(const o of members)g.attach(o);
@@ -2755,17 +2791,19 @@ function ungroup(g=selected){
 }
 function remove(){
  const targets=multi.size?[...multi]:selected?[selected]:[];if(!targets.length)return;
+ const removable=targets.filter(o=>!isObjectLocked(o));
+ if(!removable.length){status('วัตถุที่เลือกถูกล็อกอยู่ — กดปลดล็อกก่อนลบ');return}
  controls.detach();
- for(const o of targets){if(o.userData.type==='group'){
+ for(const o of removable){if(o.userData.type==='group'){
   for(const child of [...o.children]){o.remove(child);objects=objects.filter(x=>x!==child);cleanupObjectFromProdParts?.(child);disposeObject(child)}
   groups=groups.filter(g=>g!==o);scene.remove(o);
  }else{const g=groupFor(o);if(g){g.remove(o);if(g.children.length<2)ungroup(g)}else scene.remove(o);objects=objects.filter(x=>x!==o);cleanupObjectFromProdParts?.(o);disposeObject(o)}}
- select(null);status('ลบวัตถุแล้ว');
+ select(null);status(removable.length<targets.length?'ลบเฉพาะวัตถุที่ไม่ได้ล็อกแล้ว (ข้ามชิ้นที่ล็อกอยู่)':'ลบวัตถุแล้ว');
 }
 async function copy(){if(!selected&&!multi.size)return;const wasGroup=selected?.userData?.type==='group';const originalName=selected?.userData?.name||'';
  const arr=wasGroup?selected.children.slice():(multi.size>1?[...multi].filter(o=>o.userData?.type!=='group'):[selected]).filter(Boolean),newObjs=[];
  const srcProdPart=typeof findFullProdPartForObjects==='function'?findFullProdPartForObjects(arr):null;
- for(const obj of arr){let d=serialize(obj);delete d.id;delete d.partId;d.position[0]+=.3;d.position[2]+=.3;const n=await restoreObjectItem(d);if(n)newObjs.push(n)}
+ for(const obj of arr){let d=serialize(obj);delete d.id;delete d.partId;delete d.locked;d.position[0]+=.3;d.position[2]+=.3;const n=await restoreObjectItem(d);if(n)newObjs.push(n)}
  if(newObjs.length>1&&wasGroup)makeGroup(newObjs,{name:originalName+' Copy'});
  if(srcProdPart&&newObjs.length>=2&&typeof duplicateProdPartFromMembers==='function')duplicateProdPartFromMembers(srcProdPart,newObjs);
 }
@@ -5584,7 +5622,8 @@ p2dCanvas.onpointerdown=e=>{
   }
   const target=p2dHit(w.x,w.z);
   select(target);
-  if(target)p2dDrag={obj:target, ox:target.position.x-w.x, oz:target.position.z-w.z};
+  if(target&&!isObjectLocked(target))p2dDrag={obj:target, ox:target.position.x-w.x, oz:target.position.z-w.z};
+  else if(target&&isObjectLocked(target))status('วัตถุนี้ถูกล็อกอยู่ — กดปลดล็อกก่อนย้าย');
   renderPlan2D();
 };
 p2dCanvas.onpointermove=e=>{
