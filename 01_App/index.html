@@ -1009,6 +1009,113 @@ function shapeBoothPreset(mesh, preset) {
     // Portrait 43" touchscreen active display (52 x 93.7 cm)
     const kioskScreenMat=new THREE.MeshBasicMaterial({color:0xffffff,map:createDefaultKioskScreenTexture(mesh)});
     part('E_Kiosk_Display',0.8125,0.5206,0.008,0,0.220,0.056,kioskScreenMat);
+  }else if(preset==='utility_chair_sm002'){
+    // Stock Model SM-002: Armless Utility Chair 45 x 81 x 51 cm (Seat H 43 cm, Seat D 41 cm)
+    const sxRef=0.45,syRef=0.81,szRef=0.51,yBase=-0.405;
+    const toUnit=g=>{g.scale(1/sxRef,1/syRef,1/szRef);return g};
+    const sub=(name,geo,mat)=>{const m=new THREE.Mesh(toUnit(geo),mat);m.name=name;m.castShadow=true;m.receiveShadow=true;mesh.add(m);return m};
+    const seatColor=mesh.userData.color||'#f5f3ee';
+    const seatMat=new THREE.MeshStandardMaterial({
+      color:seatColor,roughness:0.42,metalness:0.04,side:THREE.DoubleSide
+    });
+    const woodMat=new THREE.MeshStandardMaterial({color:'#c29768',roughness:0.52,metalness:0.04});
+
+    // Helper: rounded rectangle extruded seat pan (total 45.0 x 41.0 cm with bevel, top at yFloor = 43.0 cm)
+    const mkRRect=(w,d,r)=>{
+      const s=new THREE.Shape(),hw=w/2,hd=d/2,rr=Math.min(r,hw*0.9,hd*0.9);
+      s.moveTo(-hw+rr,-hd);s.lineTo(hw-rr,-hd);s.quadraticCurveTo(hw,-hd,hw,-hd+rr);
+      s.lineTo(hw,hd-rr);s.quadraticCurveTo(hw,hd,hw-rr,hd);
+      s.lineTo(-hw+rr,hd);s.quadraticCurveTo(-hw,hd,-hw,hd-rr);
+      s.lineTo(-hw,-hd+rr);s.quadraticCurveTo(-hw,-hd,-hw+rr,-hd);
+      return s;
+    };
+    if(mesh.geometry)mesh.geometry.dispose();
+    const seatGeo=new THREE.ExtrudeGeometry(mkRRect(0.434,0.394,0.060),{
+      depth:0.012,bevelEnabled:true,bevelThickness:0.007,bevelSize:0.008,bevelSegments:3,curveSegments:16
+    });
+    seatGeo.rotateX(Math.PI/2);
+    seatGeo.translate(0,yBase+0.423,0.050);
+    seatGeo.computeVertexNormals();
+    mesh.geometry=toUnit(seatGeo);
+    mesh.material=seatMat;
+    mesh.castShadow=true;mesh.receiveShadow=true;
+
+    // Curved ergonomic backrest shell (tilted back so top outer rim reaches yFloor = 0.810 m, z = -0.255 m)
+    const arcCy=-0.180,rOut=0.310,rIn=0.296,halfAng=0.72,arcSegs=24;
+    const backShape=new THREE.Shape();
+    for(let i=0;i<=arcSegs;i++){
+      const a=-halfAng+(2*halfAng*i)/arcSegs;
+      const px=rOut*Math.sin(a),py=arcCy+rOut*Math.cos(a);
+      if(i===0)backShape.moveTo(px,py);else backShape.lineTo(px,py);
+    }
+    for(let i=arcSegs;i>=0;i--){
+      const a=-halfAng+(2*halfAng*i)/arcSegs;
+      const px=rIn*Math.sin(a),py=arcCy+rIn*Math.cos(a);
+      backShape.lineTo(px,py);
+    }
+    backShape.closePath();
+    const backGeo=new THREE.ExtrudeGeometry(backShape,{
+      depth:0.365,bevelEnabled:true,bevelThickness:0.008,bevelSize:0.006,bevelSegments:3,curveSegments:16
+    });
+    backGeo.rotateX(-Math.PI/2);
+    backGeo.rotateX(-0.180);
+    backGeo.translate(0,yBase+0.466,-0.060);
+    backGeo.computeVertexNormals();
+    sub('Chair_Backrest',backGeo,seatMat);
+
+    // Molded lumbar ribs bridging seat rear to curved backrest
+    for(const sx of [-0.072,0.072]){
+      const ribGeo=new THREE.BoxGeometry(0.044,0.120,0.020);
+      ribGeo.rotateX(-0.34);
+      ribGeo.translate(sx,yBase+0.452,-0.156);
+      sub(sx<0?'Chair_LumbarRibL':'Chair_LumbarRibR',ribGeo,seatMat);
+    }
+
+    // Under-seat spider bracket
+    const spiderGeo=new THREE.BoxGeometry(0.285,0.016,0.255);
+    spiderGeo.translate(0,yBase+0.400,0.015);
+    sub('Chair_Spider',spiderGeo,darkMetal);
+
+    // Helper for splayed cylindrical wood legs & metal cross struts in meter space
+    const addRod=(name,p1,p2,r1,r2,mat,segs=16)=>{
+      const v1=new THREE.Vector3(p1[0],p1[1]+yBase,p1[2]);
+      const v2=new THREE.Vector3(p2[0],p2[1]+yBase,p2[2]);
+      const dir=new THREE.Vector3().subVectors(v2,v1);
+      const len=dir.length();
+      const g=new THREE.CylinderGeometry(r2,r1,len,segs);
+      const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize());
+      g.applyQuaternion(q);
+      const mid=v1.clone().add(v2).multiplyScalar(0.5);
+      g.translate(mid.x,mid.y,mid.z);
+      sub(name,g,mat);
+    };
+
+    const legs=[
+      {n:'FL',top:[-0.140,0.396,0.135],bot:[-0.202,0.008,0.215]},
+      {n:'FR',top:[ 0.140,0.396,0.135],bot:[ 0.202,0.008,0.215]},
+      {n:'BL',top:[-0.140,0.396,-0.105],bot:[-0.202,0.008,-0.218]},
+      {n:'BR',top:[ 0.140,0.396,-0.105],bot:[ 0.202,0.008,-0.218]}
+    ];
+    for(const l of legs){
+      addRod('Chair_Leg_'+l.n,l.bot,l.top,0.011,0.015,woodMat,18);
+      // Black floor glider resting flush at yFloor = 0.000
+      const footGeo=new THREE.CylinderGeometry(0.0115,0.0125,0.008,14);
+      footGeo.translate(l.bot[0],yBase+0.004,l.bot[2]);
+      sub('Chair_Foot_'+l.n,footGeo,blackTrim);
+    }
+
+    // Subtle matte black under-frame cross braces
+    const midY=0.255;
+    const lp=l=>[l.bot[0]+(l.top[0]-l.bot[0])*((midY-l.bot[1])/(l.top[1]-l.bot[1])),midY,l.bot[2]+(l.top[2]-l.bot[2])*((midY-l.bot[1])/(l.top[1]-l.bot[1]))];
+    const [pFL,pFR,pBL,pBR]=legs.map(lp);
+    addRod('Chair_Brace_F',pFL,pFR,0.004,0.004,darkMetal,10);
+    addRod('Chair_Brace_B',pBL,pBR,0.004,0.004,darkMetal,10);
+    addRod('Chair_Brace_L',pFL,pBL,0.004,0.004,darkMetal,10);
+    addRod('Chair_Brace_R',pFR,pBR,0.004,0.004,darkMetal,10);
+    addRod('Chair_Brace_X1',pFL,[0,0.388,0.015],0.0038,0.0038,darkMetal,10);
+    addRod('Chair_Brace_X2',pFR,[0,0.388,0.015],0.0038,0.0038,darkMetal,10);
+    addRod('Chair_Brace_X3',pBL,[0,0.388,0.015],0.0038,0.0038,darkMetal,10);
+    addRod('Chair_Brace_X4',pBR,[0,0.388,0.015],0.0038,0.0038,darkMetal,10);
   }else{
     const wingCfg={
       wing_left_back:{tlx:-.5,tly:.5,trx:-.20,try:.5,edge:0x16213e},
@@ -1797,7 +1904,7 @@ setTimeout(()=>{
      {id:'counter',label:'เคาน์เตอร์',icon:'furniture',run:()=>{recordUndo();create('counter');status('เพิ่มเคาน์เตอร์แล้ว');closeTaskDrawer()}},
      {id:'foldingTable',label:'โต๊ะพับหน้าขาว 150×75×75',icon:'foldingTable',run:()=>{recordUndo();create('panel',{name:'โต๊ะพับหน้าขาว 150×75×75',presetShape:'folding_table_150x75x75',size:[1.5,.75,.75],position:[0,.375,0],color:'#ffffff',materialFinish:'gloss'});status('เพิ่มโต๊ะพับหน้าขาว 150×75×75 ซม. แล้ว');closeTaskDrawer()}},
      {id:'table',label:'โต๊ะกลม',icon:'furniture',run:()=>{recordUndo();create('table');status('เพิ่มโต๊ะกลมแล้ว');closeTaskDrawer()}},
-     {id:'chair',label:'เก้าอี้',icon:'chair',run:()=>{recordUndo();create('box',{name:'เก้าอี้',size:[.5,.82,.5],position:[0,.41,.6],color:'#f1f5f9'});status('เพิ่มเก้าอี้แล้ว');closeTaskDrawer()}},
+     {id:'chair',label:'เก้าอี้',icon:'chair',run:()=>{recordUndo();create('panel',{name:'เก้าอี้',presetShape:'utility_chair_sm002',size:[.45,.81,.51],position:[0,.405,.6],color:'#f5f3ee',materialFinish:'satin'});status('เพิ่มเก้าอี้ (45×81×51 ซม.) แล้ว');closeTaskDrawer()}},
      {id:'sofa',label:'โซฟา',icon:'sofa',run:()=>{recordUndo();create('box',{name:'โซฟา',size:[1.6,.75,.8],position:[0,.375,.4],color:'#cbd5e1'});status('เพิ่มโซฟาแล้ว');closeTaskDrawer()}},
      {id:'shelf',label:'ชั้นวาง',icon:'shelf',run:()=>{recordUndo();create('box',{name:'ชั้นวางสินค้า',size:[.9,1.6,.38],position:[-.8,.8,-.8],color:'#e2e8f0'});status('เพิ่มชั้นวางแล้ว');closeTaskDrawer()}},
      {id:'plinth',label:'แท่นโชว์',icon:'stage',run:()=>{recordUndo();create('plinth');status('เพิ่มแท่นโชว์แล้ว');closeTaskDrawer()}},
