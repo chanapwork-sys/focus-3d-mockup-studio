@@ -1447,7 +1447,7 @@ function syncSelectionOutlines(show=true){
   let isMassing=false;
   try{isMassing=Boolean(massingEnabled)}catch{}
   if(!show||isMassing){selectionBoxesGroup.visible=false;return}
-  const targets=(multi.size?[...multi]:selected?[selected]:[]).filter(o=>o&&o.visible);
+  const targets=(multi.size?[...multi]:selected?[selected]:[]).filter(o=>o&&o.visible&&!(typeof isObjectLocked==='function'&&isObjectLocked(o)));
   if(!targets.length){selectionBoxesGroup.visible=false;return}
   selectionBoxesGroup.visible=true;
   while(selectionBoxesGroup.children.length<targets.length){
@@ -1512,7 +1512,7 @@ function faceTabLabel(object,face){
   return FACE_META[face]?.label||face;
 }
 function updateFaceHighlight(){
-  if(!selected||multi.size!==1||selected.userData.type==='group'||currentInspectorTab!=='image'||(typeof massingEnabled!=='undefined'&&massingEnabled)){faceHighlight.visible=false;return}
+  if(!selected||multi.size!==1||selected.userData.type==='group'||currentInspectorTab!=='image'||(typeof massingEnabled!=='undefined'&&massingEnabled)||(typeof isObjectLocked==='function'&&isObjectLocked(selected))){faceHighlight.visible=false;return}
   const faces=availableFaces(selected);if(!faces.length){faceHighlight.visible=false;return}
   const face=activeFaceFor(selected);
   const kioskScreen=face==='front'&&selected.getObjectByName?.('E_Kiosk_Display');
@@ -3013,12 +3013,9 @@ canvas.addEventListener('pointerdown',e=>{
   if(quadMaximizedPane===pane.id&&controls.dragging)return;
   ray.setFromCamera({x:pane.ndcX,y:pane.ndcY},pane.cam);
   const pool=(typeof massingEnabled!=='undefined'&&massingEnabled)?massingGroup.children:objects;
-  const hits=ray.intersectObjects(pool,true).filter(h=>isObjVisible(h.object));
-  let hitTarget=hits[0]?.object||null;
-  if(hitTarget){
-    if(hitTarget.userData?.sourceObject)hitTarget=hitTarget.userData.sourceObject;
-    else while(hitTarget&&!objects.includes(hitTarget))hitTarget=hitTarget.parent;
-  }
+  const ownerOfHit=obj=>{let t=obj;if(t?.userData?.sourceObject)t=t.userData.sourceObject;else while(t&&!objects.includes(t))t=t.parent;return t||null};
+  const hits=ray.intersectObjects(pool,true).filter(h=>isObjVisible(h.object)&&!isObjectLocked(ownerOfHit(h.object)));
+  let hitTarget=hits.length?ownerOfHit(hits[0].object):null;
   const panMode=(e.button===1||e.button===2||e.altKey||!hitTarget||e.shiftKey);
   quadOrthoDown={
     x:e.clientX,y:e.clientY,paneId:pane.id,sw:pane.sw,sh:pane.sh,sx:pane.sx,sy:pane.sy,rect:pane.rect,
@@ -3096,11 +3093,10 @@ canvas.addEventListener('pointerup',e=>{
     const point=hit?.point||ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),new THREE.Vector3());
     if(point)addMeasurePoint(point);return;
   }
-  let hits=ray.intersectObjects(typeof massingEnabled!=='undefined'&&massingEnabled?massingGroup.children:objects,true).filter(h=>isObjVisible(h.object));
+  const ownerOfClickHit=obj=>{let t=obj;if(t?.userData?.sourceObject)t=t.userData.sourceObject;else while(t&&!objects.includes(t))t=t.parent;return t||null};
+  let hits=ray.intersectObjects(typeof massingEnabled!=='undefined'&&massingEnabled?massingGroup.children:objects,true).filter(h=>isObjVisible(h.object)&&!isObjectLocked(ownerOfClickHit(h.object)));
   if(hits.length){
-    let target=hits[0].object;
-    if(target.userData?.sourceObject)target=target.userData.sourceObject;
-    else while(target&&!objects.includes(target))target=target.parent;
+    let target=ownerOfClickHit(hits[0].object);
     if(target)select(target,e.shiftKey);
   }else if(!e.shiftKey)select(null);
 });
