@@ -1908,6 +1908,7 @@ setTimeout(()=>{
   artTransform:svgWrap('<rect x="5" y="7" width="22" height="18" rx="2.5" fill="#fff"/><rect x="10" y="11" width="12" height="10" rx="1.5" fill="#dbeafe" stroke="#2456d8"/><path d="M16 8v3M16 21v3M7 16h3M22 16h3" stroke="#2456d8"/>'),
   toggleItemVis:svgWrap('<rect x="4" y="6" width="14" height="5" rx="1.5" fill="#dbeafe"/><rect x="4" y="14" width="14" height="5" rx="1.5" fill="#fff"/><path d="M16 23.5c2.2-3 4.5-4.5 7-4.5s4.8 1.5 7 4.5c-2.2 3-4.5 4.5-7 4.5s-4.8-1.5-7-4.5z" fill="#fff"/><circle cx="23" cy="23.5" r="2" fill="#2456d8" stroke="#2456d8"/>'),
   toggleWalls:svgWrap('<polygon points="4,8 21,4 21,21 4,25" fill="#dbeafe" stroke="#1e2430"/><ellipse cx="22.5" cy="22.5" rx="7" ry="4.5" fill="#fff" stroke="#1e2430"/><circle cx="22.5" cy="22.5" r="2" fill="#2456d8" stroke="#2456d8"/><path d="m16.5 27.5 12-10" stroke="#1e2430" stroke-width="2"/>'),
+  toggleCeilings:svgWrap('<polygon points="4,10 16,5 28,10 16,15" fill="#dbeafe" stroke="#1e2430"/><path d="M7,13v7M25,13v3" stroke="#94a3b8" stroke-dasharray="2 2"/><ellipse cx="22.5" cy="22.5" rx="7" ry="4.5" fill="#fff" stroke="#1e2430"/><circle cx="22.5" cy="22.5" r="2" fill="#2456d8" stroke="#2456d8"/><path d="m16.5 27.5 12-10" stroke="#1e2430" stroke-width="2"/>'),
   togglePillars:svgWrap('<polygon points="7,5 12,3 17,5 17,24 12,26 7,24" fill="#fff"/><polygon points="7,5 12,7 12,26 7,24" fill="#dbeafe" stroke="none"/><path d="M7 5 12 3 17 5v19l-5 2-5-2zM7 5l5 2 5-2M12 7v19"/><ellipse cx="22.5" cy="22.5" rx="7" ry="4.5" fill="#fff" stroke="#1e2430"/><circle cx="22.5" cy="22.5" r="2" fill="#2456d8" stroke="#2456d8"/><path d="m16.5 27.5 12-10" stroke="#1e2430" stroke-width="2"/>'),
   isolate:svgWrap('<rect x="5" y="5" width="22" height="22" rx="3" stroke-dasharray="3 2.5"/><path d="M16 10.5 21.5 13.5v5L16 21.5l-5.5-3v-5z" fill="#dbeafe" stroke="#2456d8"/>'),
   showAll:svgWrap('<path d="M4 17c3.2-5 7.2-7.5 12-7.5S24.8 12 28 17c-3.2 5-7.2 7.5-12 7.5S7.2 22 4 17z" fill="#fff"/><circle cx="16" cy="17" r="3.6" fill="#dbeafe" stroke="#2456d8"/><path d="M16 4v3M10 6l1.5 2.5M22 6l-1.5 2.5" stroke="#2456d8"/>'),
@@ -2130,6 +2131,7 @@ setTimeout(()=>{
   ]},
   {id:'visibility',shortLabel:'การมองเห็น',label:'การมองเห็น',icon:'showAll',commands:[
    {id:'toggleWalls',label:'ปิด/เปิดผนัง',icon:'toggleWalls',active:()=>isCategoryHidden(isWallObject),run:()=>{toggleCategoryVisibility(isWallObject,'ยังไม่มีผนังในฉาก','ผนัง');renderTaskDrawer()}},
+   {id:'toggleCeilings',label:'ปิด/เปิดเพดาน',icon:'toggleCeilings',active:()=>areCeilingsHidden(),run:()=>{toggleCeilingVisibility();renderTaskDrawer()}},
    {id:'togglePillars',label:'ปิด/เปิดเสา',icon:'togglePillars',active:()=>isCategoryHidden(isPillarObject),run:()=>{toggleCategoryVisibility(isPillarObject,'ยังไม่มีเสาในฉาก','เสา');renderTaskDrawer()}},
    {id:'toggleStages',label:'ปิด/เปิดเวที',icon:'toggleStages',active:()=>isCategoryHidden(isStageObject),run:()=>{toggleCategoryVisibility(isStageObject,'ยังไม่มีเวทีในฉาก','เวที');renderTaskDrawer()}},
    {id:'toggleScreens',label:'ปิด/เปิดจอ',icon:'toggleScreens',active:()=>isCategoryHidden(isScreenObject),run:()=>{toggleCategoryVisibility(isScreenObject,'ยังไม่มีจอในฉาก','จอ LED');renderTaskDrawer()}},
@@ -2490,6 +2492,24 @@ function setToolMode(mode){
   status('โหมด '+(labels[mode]||mode));
 }
 function isWallObject(o){return o.userData?.type==='wall'||/ผนัง|wall|backdrop/i.test(o.userData?.name||'')}
+function isCeilingObject(o){return /เพดาน|ฝ้า|หลังคา|ceiling|roof|canopy/i.test(o.userData?.name||'')}
+function areCeilingsHidden(){
+  const items=objects.filter(isCeilingObject);
+  const hasFoyer=typeof ceiling!=='undefined'&&typeof foyerArchitecture!=='undefined'&&foyerArchitecture.visible;
+  if(items.length&&hasFoyer)return items.every(o=>!o.visible)&&!ceiling.visible;
+  if(items.length)return items.every(o=>!o.visible);
+  if(hasFoyer)return !ceiling.visible;
+  return false;
+}
+function toggleCeilingVisibility(){
+  const items=objects.filter(isCeilingObject);
+  const hasFoyer=typeof ceiling!=='undefined'&&typeof foyerArchitecture!=='undefined'&&foyerArchitecture.visible;
+  if(!items.length&&!hasFoyer){status('ยังไม่มีเพดานหรือหลังคาในฉาก');return}
+  const nextVis=areCeilingsHidden();
+  items.forEach(o=>setObjectVisible(o,nextVis));
+  if(hasFoyer&&typeof showFoyerCeiling==='function')showFoyerCeiling(nextVis);
+  status(nextVis?'แสดงเพดานทั้งหมดแล้ว':'ซ่อนเพดานแล้ว (ไม่ลบออกจากโปรเจกต์)');
+}
 function isPillarObject(o){return o.userData?.type==='tube'||/เสา|pillar|column/i.test(o.userData?.name||'')}
 function isStageObject(o){return o.userData?.type==='plinth'||/เวที|stage|แท่น|พื้น/i.test(o.userData?.name||'')}
 function isScreenObject(o){return o.userData?.type==='led'||/จอ|screen|kiosk/i.test(o.userData?.name||'')}
