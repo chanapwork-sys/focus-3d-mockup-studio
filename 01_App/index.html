@@ -516,7 +516,40 @@ async function addImported(data,opts={}){
   if(opts.artworkZoom&&opts.artworkZoom!==1&&!wrapper.userData.artworkTransforms.front)wrapper.userData.artworkTransforms.front={scale:opts.artworkZoom,x:0,y:0};
   seq=Math.max(seq,wrapper.userData.id+1);wrapper.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
   if(opts.hidden)wrapper.visible=false;
-  scene.add(wrapper);objects.push(wrapper);applyCounterFinish(wrapper,opts.counterFinish);Object.entries(wrapper.userData.artworks).forEach(([face,data])=>applySurfaceArt(wrapper,data,face));select(wrapper);refreshList();return wrapper;
+  scene.add(wrapper);objects.push(wrapper);applyCounterFinish(wrapper,opts.counterFinish);
+if(opts.assetId==='asset_e_rise_index_sign_3d'||/ป้ายตั้งพื้น THAILAND RISE Index 2026/.test(opts.name||'')){
+  wrapper.traverse(n=>{
+    if(!n.isMesh||!n.material)return;
+    const ms=Array.isArray(n.material)?n.material:[n.material];
+    ms.forEach(m=>{
+      if(!m)return;
+      if(m.name==='Index2026_Frosted_Side'){
+        m.transparent=true;m.opacity=0;m.depthWrite=false;m.visible=false;m.needsUpdate=true;
+      }else if(m.name==='Sign_Face_Artwork'&&m.map?.image){
+        const img=m.map.image,w=img.width||img.naturalWidth,h=img.height||img.naturalHeight;
+        if(w&&h){
+          const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+          const ctx=cv.getContext('2d');ctx.drawImage(img,0,0,w,h);
+          const id=ctx.getImageData(0,0,w,h),px=id.data;
+          for(let y=0;y<h;y++){
+            for(let x=0;x<w;x++){
+              const i=(y*w+x)*4,r=px[i],g=px[i+1],b=px[i+2],a=px[i+3];
+              if(x>w*0.48&&y>h*0.08&&y<h*0.90&&a>0){
+                const mn=Math.min(r,g,b),mx=Math.max(r,g,b);
+                if(mn<236&&(mx-mn)<24){px[i+3]=0;}
+              }
+            }
+          }
+          ctx.putImageData(id,0,0);
+          const tex=new THREE.CanvasTexture(cv);
+          tex.colorSpace=m.map.colorSpace||THREE.SRGBColorSpace;
+          tex.flipY=m.map.flipY;
+          m.map.dispose();m.map=tex;m.transparent=true;m.alphaTest=0.5;m.needsUpdate=true;
+        }
+      }
+    });
+  });
+}Object.entries(wrapper.userData.artworks).forEach(([face,data])=>applySurfaceArt(wrapper,data,face));select(wrapper);refreshList();return wrapper;
 }
 function decodeDataUrl(uri){const b64=uri.split(',')[1];if(!b64)throw new Error('ข้อมูลโมเดลไม่ครบ');const binary=atob(b64);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes}
 async function insertLibrary(id,opts={}){const item=library.get(id);if(!item)throw new Error('ไม่พบโมเดลในคลัง');if(item.kind==='svg'||isSvgDataUrl(item.data))return addSvg(item.data,{...opts,assetId:id,svgData:item.data,name:opts.name||item.name});return addImported(decodeDataUrl(item.data),{...opts,assetId:id,modelData:item.data,name:opts.name||item.name})}
@@ -1217,6 +1250,313 @@ function shapeBoothPreset(mesh, preset) {
       legGeo.translate(lx,yBase+0.035,lz);
       sub('Sofa_Leg_'+ln,legGeo,legWood,true);
     }
+  }else if(preset==='claw_machine_sm010'){
+    // Stock Model SM-010: Claw Machine (78.4 x 178 x 75 cm)
+    const sxRef=0.784,syRef=1.78,szRef=0.75,yBase=-syRef/2;
+    const toUnit=g=>{g.scale(1/sxRef,1/syRef,1/szRef);return g};
+    const sub=(name,geo,mat,keep=true)=>{const m=new THREE.Mesh(toUnit(geo),mat);m.name=name;m.castShadow=true;m.receiveShadow=true;if(keep)m.userData.keepMaterial=true;mesh.add(m);return m};
+    const bodyColor=mesh.userData.color||'#f4f5f7';
+    const bodyMat=new THREE.MeshStandardMaterial({color:bodyColor,roughness:0.42,metalness:0.06});
+    const chromeMat=new THREE.MeshStandardMaterial({color:'#cbd5e1',roughness:0.25,metalness:0.75});
+    const glassMat=new THREE.MeshStandardMaterial({color:'#e2f1ff',roughness:0.08,metalness:0.1,transparent:true,opacity:0.22,depthWrite:false});
+    const redMat=new THREE.MeshStandardMaterial({color:'#dc2626',roughness:0.35,metalness:0.1});
+
+    if(mesh.geometry)mesh.geometry.dispose();
+    const baseGeo=new THREE.BoxGeometry(sxRef,0.75,szRef);
+    baseGeo.translate(0,yBase+0.05+0.375,0);
+    mesh.geometry=toUnit(baseGeo);
+    mesh.castShadow=true;mesh.receiveShadow=true;
+
+    // 4 caster wheels (5 cm)
+    for(const [wx,wz,wn] of [[-0.32,0.30,'FL'],[0.32,0.30,'FR'],[-0.32,-0.30,'BL'],[0.32,-0.30,'BR']]){
+      const wh=new THREE.CylinderGeometry(0.025,0.025,0.022,14);
+      wh.rotateZ(Math.PI/2);wh.translate(wx,yBase+0.025,wz);
+      sub('Claw_Wheel_'+wn,wh,redMat);
+    }
+    // Control deck + joystick + button
+    const deck=new THREE.BoxGeometry(0.42,0.06,0.12);
+    deck.translate(-0.14,yBase+0.77,szRef/2+0.03);
+    sub('Claw_Deck',deck,darkMetal);
+    const stick=new THREE.CylinderGeometry(0.006,0.006,0.07,10);
+    stick.translate(-0.20,yBase+0.835,szRef/2+0.04);
+    sub('Claw_Stick',stick,chromeMat);
+    const ball=new THREE.SphereGeometry(0.02,12,12);
+    ball.translate(-0.20,yBase+0.875,szRef/2+0.04);
+    sub('Claw_Knob',ball,redMat);
+    const btn=new THREE.CylinderGeometry(0.018,0.018,0.015,12);
+    btn.translate(-0.07,yBase+0.805,szRef/2+0.04);
+    sub('Claw_Button',btn,redMat);
+    // Prize chute door (29x56 cm)
+    const chute=new THREE.BoxGeometry(0.28,0.44,0.02);
+    chute.translate(0.21,yBase+0.34,szRef/2+0.008);
+    sub('Claw_Chute',chute,darkMetal);
+    // Prize chute port (circular ring on left)
+    const portOuter=new THREE.CylinderGeometry(0.145,0.145,0.03,24);
+    portOuter.rotateX(Math.PI/2);portOuter.translate(-0.19,yBase+0.34,szRef/2+0.008);
+    sub('Claw_Port',portOuter,darkMetal);
+    // 4 silver corner pillars (79 cm glass zone)
+    for(const [px,pz,pn] of [[-sxRef/2+0.025,szRef/2-0.025,'FL'],[sxRef/2-0.025,szRef/2-0.025,'FR'],[-sxRef/2+0.025,-szRef/2+0.025,'BL'],[sxRef/2-0.025,-szRef/2+0.025,'BR']]){
+      const pil=new THREE.BoxGeometry(0.045,0.79,0.045);
+      pil.translate(px,yBase+0.80+0.395,pz);
+      sub('Claw_Post_'+pn,pil,chromeMat);
+    }
+    // Glass panels
+    const gFront=new THREE.BoxGeometry(sxRef-0.10,0.77,0.01);
+    gFront.translate(0,yBase+0.80+0.395,szRef/2-0.02);
+    sub('Claw_GlassFront',gFront,glassMat);
+    const gBack=new THREE.BoxGeometry(sxRef-0.10,0.77,0.01);
+    gBack.translate(0,yBase+0.80+0.395,-szRef/2+0.02);
+    sub('Claw_GlassBack',gBack,bodyMat,false);
+    const gLeft=new THREE.BoxGeometry(0.01,0.77,szRef-0.10);
+    gLeft.translate(-sxRef/2+0.02,yBase+0.80+0.395,0);
+    sub('Claw_GlassLeft',gLeft,glassMat);
+    const gRight=new THREE.BoxGeometry(0.01,0.77,szRef-0.10);
+    gRight.translate(sxRef/2-0.02,yBase+0.80+0.395,0);
+    sub('Claw_GlassRight',gRight,glassMat);
+    // Clear 12 cm gashapon capsules inside showcase
+    const capMat=new THREE.MeshStandardMaterial({color:'#f1f5f9',roughness:0.15,metalness:0.05,transparent:true,opacity:0.55,depthWrite:false});
+    const capCoords=[
+      [-0.22,0.87,0.16],[0.0,0.87,0.18],[0.20,0.87,0.15],[-0.12,0.87,0.02],[0.11,0.87,0.04],
+      [-0.24,0.87,-0.14],[0.02,0.87,-0.15],[0.23,0.87,-0.12],[-0.15,0.97,0.12],[0.08,0.97,0.10],
+      [-0.04,0.97,-0.08],[0.18,0.97,-0.05],[-0.21,0.97,-0.02],[0.0,1.06,0.02]
+    ];
+    capCoords.forEach(([cx,cy,cz],ci)=>{
+      const cap=new THREE.SphereGeometry(0.06,12,10);
+      cap.translate(cx,yBase+cy,cz);
+      sub('Claw_Ball_'+ci,cap,capMat);
+    });
+    // Top marquee header (19 cm) + curved crown
+    const header=new THREE.BoxGeometry(sxRef,0.19,szRef);
+    header.translate(0,yBase+1.59+0.095,0);
+    sub('Claw_Header',header,bodyMat,false);
+    const crown=new THREE.CylinderGeometry(0.22,0.22,0.04,18,1,false,-Math.PI/2,Math.PI);
+    crown.rotateX(Math.PI/2);crown.translate(0,yBase+1.78,szRef/2-0.02);
+    sub('Claw_Crown',crown,bodyMat,false);
+    // Gantry & claw inside
+    const trolley=new THREE.BoxGeometry(0.16,0.10,0.14);
+    trolley.translate(0.14,yBase+1.50,0);
+    sub('Claw_Trolley',trolley,whiteCap);
+    const cable=new THREE.CylinderGeometry(0.005,0.005,0.22,8);
+    cable.translate(0.14,yBase+1.35,0);
+    sub('Claw_Cable',cable,chromeMat);
+    const clawHead=new THREE.CylinderGeometry(0.03,0.05,0.12,8);
+    clawHead.translate(0.14,yBase+1.20,0);
+    sub('Claw_Grabber',clawHead,chromeMat);
+  }else if(preset==='black_easel_sm011'){
+    // Stock Model SM-011: Telescoping Black Tripod Sign Stand (Model Ps 006, 60 x 170 x 45 cm)
+    const sxRef=0.60,syRef=1.70,szRef=0.45,yBase=-syRef/2;
+    const toUnit=g=>{g.scale(1/sxRef,1/syRef,1/szRef);return g};
+    const sub=(name,geo,mat,keep=true)=>{const m=new THREE.Mesh(toUnit(geo),mat);m.name=name;m.castShadow=true;m.receiveShadow=true;if(keep)m.userData.keepMaterial=true;mesh.add(m);return m};
+    const legMat=new THREE.MeshStandardMaterial({color:'#181a1f',roughness:0.38,metalness:0.45});
+
+    if(mesh.geometry)mesh.geometry.dispose();
+    // Sign board (60 x 45 x 1.2 cm) mounted at top (y = 1.47 m)
+    const boardGeo=new THREE.BoxGeometry(0.60,0.45,0.012);
+    boardGeo.translate(0,yBase+1.47,0);
+    mesh.geometry=toUnit(boardGeo);
+    mesh.castShadow=true;mesh.receiveShadow=true;
+
+    // 4 black clamp clips (2 top, 2 bottom)
+    for(const cx of [-0.14,0.14]){
+      for(const cy of [1.245,1.695]){
+        const clip=new THREE.BoxGeometry(0.055,0.022,0.024);
+        clip.translate(cx,yBase+cy,0);
+        sub('Stand_Clip_'+cx+'_'+cy,clip,legMat);
+      }
+    }
+    // Central telescoping vertical pole (lower + upper + locking collar)
+    const poleLow=new THREE.CylinderGeometry(0.014,0.014,0.68,14);
+    poleLow.translate(0,yBase+0.55,0);
+    sub('Stand_PoleLow',poleLow,legMat);
+    const poleTop=new THREE.CylinderGeometry(0.011,0.011,0.42,14);
+    poleTop.translate(0,yBase+1.06,0);
+    sub('Stand_PoleTop',poleTop,legMat);
+    const lockCollar=new THREE.CylinderGeometry(0.021,0.021,0.045,14);
+    lockCollar.translate(0,yBase+0.89,0);
+    sub('Stand_Lock',lockCollar,legMat);
+    // Tripod hub + 3 compact splayed legs + struts
+    const hub=new THREE.CylinderGeometry(0.025,0.028,0.045,14);
+    hub.translate(0,yBase+0.34,0);
+    sub('Stand_Hub',hub,legMat);
+    const apex=new THREE.Vector3(0,yBase+0.34,0);
+    const midPole=new THREE.Vector3(0,yBase+0.16,0);
+    for(let i=0;i<3;i++){
+      const ang=(i*2*Math.PI)/3+Math.PI/6;
+      const fx=Math.cos(ang)*0.22,fz=Math.sin(ang)*0.22;
+      const ft=new THREE.Vector3(fx,yBase+0.01,fz);
+      const dir=new THREE.Vector3().subVectors(apex,ft);
+      const legGeo=new THREE.CylinderGeometry(0.010,0.011,dir.length(),10);
+      legGeo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize()));
+      const mid=new THREE.Vector3().addVectors(ft,apex).multiplyScalar(0.5);
+      legGeo.translate(mid.x,mid.y,mid.z);
+      sub('Stand_Leg_'+i,legGeo,legMat);
+      const sPt=new THREE.Vector3(fx*0.55,yBase+0.19,fz*0.55);
+      const sDir=new THREE.Vector3().subVectors(sPt,midPole);
+      const sGeo=new THREE.CylinderGeometry(0.006,0.006,sDir.length(),8);
+      sGeo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),sDir.clone().normalize()));
+      const sMid=new THREE.Vector3().addVectors(midPole,sPt).multiplyScalar(0.5);
+      sGeo.translate(sMid.x,sMid.y,sMid.z);
+      sub('Stand_Strut_'+i,sGeo,legMat);
+    }
+  }else if(preset==='clear_podium_sm012'){
+    // Stock Model SM-012: Clear Acrylic Podium (60 x 115 x 45 cm, mid column 40 cm)
+    const sxRef=0.60,syRef=1.15,szRef=0.45,yBase=-syRef/2;
+    const toUnit=g=>{g.scale(1/sxRef,1/syRef,1/szRef);return g};
+    const sub=(name,geo,mat,keep=true)=>{const m=new THREE.Mesh(toUnit(geo),mat);m.name=name;m.castShadow=false;m.receiveShadow=true;if(keep)m.userData.keepMaterial=true;mesh.add(m);return m};
+    const acrylicColor=mesh.userData.color||'#e8f4ff';
+    const clearMat=new THREE.MeshStandardMaterial({color:acrylicColor,roughness:0.08,metalness:0.12,transparent:true,opacity:0.34,depthWrite:false});
+    const edgeMat=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.12,metalness:0.15,transparent:true,opacity:0.55,depthWrite:false});
+
+    if(mesh.geometry)mesh.geometry.dispose();
+    // Base plate (60 x 2.5 x 45 cm)
+    const baseGeo=new THREE.BoxGeometry(0.60,0.025,0.45);
+    baseGeo.translate(0,yBase+0.0125,0);
+    mesh.geometry=toUnit(baseGeo);
+    mesh.material=clearMat;
+    mesh.castShadow=false;mesh.receiveShadow=true;
+
+    // Central acrylic column (40 x 109 x 22 cm)
+    const colGeo=new THREE.BoxGeometry(0.40,1.09,0.22);
+    colGeo.translate(0,yBase+0.025+0.545,0);
+    sub('Podium_Column',colGeo,clearMat);
+
+    // Side structural ribs (clear frosted edge)
+    for(const [rx,rn] of [[-0.19, 'L'],[0.19, 'R']]){
+      const rib=new THREE.BoxGeometry(0.016,1.09,0.24);
+      rib.translate(rx,yBase+0.025+0.545,0);
+      sub('Podium_Rib_'+rn,rib,edgeMat);
+    }
+    // Slanted top deck (60 x 2.0 x 45 cm)
+    const topGeo=new THREE.BoxGeometry(0.60,0.020,0.45);
+    topGeo.rotateX(0.12);
+    topGeo.translate(0,yBase+1.125,0);
+    sub('Podium_Top',topGeo,edgeMat);
+    // Front paper stop lip
+    const lipGeo=new THREE.BoxGeometry(0.58,0.018,0.014);
+    lipGeo.rotateX(0.12);
+    lipGeo.translate(0,yBase+1.11,0.215);
+    sub('Podium_Lip',lipGeo,edgeMat);
+  }else if(preset==='speaker_presenter_sm013'){
+    // Stock Model SM-013: High-Detail Realistic Speaker in Tailored Suit (46 x 172 x 30 cm)
+    const sxRef=0.46,syRef=1.72,szRef=0.30,yBase=-syRef/2;
+    const toUnit=g=>{g.scale(1/sxRef,1/syRef,1/szRef);return g};
+    const sub=(name,geo,mat,keep=true)=>{const m=new THREE.Mesh(toUnit(geo),mat);m.name=name;m.castShadow=true;m.receiveShadow=true;if(keep)m.userData.keepMaterial=true;mesh.add(m);return m};
+    const suitColor=mesh.userData.color||'#1d2d44';
+    const suitMat=new THREE.MeshStandardMaterial({color:suitColor,roughness:0.62,metalness:0.04});
+    const lapelMat=new THREE.MeshStandardMaterial({color:suitColor,roughness:0.52,metalness:0.08});
+    const shirtMat=new THREE.MeshStandardMaterial({color:'#f8fafc',roughness:0.48,metalness:0.02});
+    const tieMat=new THREE.MeshStandardMaterial({color:'#c5a267',roughness:0.32,metalness:0.22});
+    const skinMat=new THREE.MeshStandardMaterial({color:'#e5b598',roughness:0.56,metalness:0.02});
+    const lipMat=new THREE.MeshStandardMaterial({color:'#c48276',roughness:0.48,metalness:0.02});
+    const scleraMat=new THREE.MeshStandardMaterial({color:'#f8fafc',roughness:0.25,metalness:0.0});
+    const irisMat=new THREE.MeshStandardMaterial({color:'#1c1917',roughness:0.18,metalness:0.05});
+    const hairMat=new THREE.MeshStandardMaterial({color:'#1e1a17',roughness:0.72,metalness:0.04});
+    const beltMat=new THREE.MeshStandardMaterial({color:'#18181b',roughness:0.35,metalness:0.15});
+    const buckleMat=new THREE.MeshStandardMaterial({color:'#d4af37',roughness:0.22,metalness:0.82});
+    const shoeMat=new THREE.MeshStandardMaterial({color:'#141416',roughness:0.28,metalness:0.18});
+
+    const addLimb=(name,a,b,r1,r2,mat,keep=true)=>{
+      const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b);
+      const d=vb.clone().sub(va),mid=va.clone().lerp(vb,0.5);
+      const g=new THREE.CylinderGeometry(r2,r1,d.length(),16);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));
+      g.translate(mid.x,yBase+mid.y,mid.z);
+      sub(name,g,mat,keep);
+    };
+    const addOval=(name,x,y,z,rx,ry,rz,mat,keep=true,rxRot=0,ryRot=0,rzRot=0)=>{
+      const g=new THREE.SphereGeometry(1,18,14);
+      g.scale(rx,ry,rz);
+      if(rxRot)g.rotateX(rxRot);if(ryRot)g.rotateY(ryRot);if(rzRot)g.rotateZ(rzRot);
+      g.translate(x,yBase+y,z);
+      sub(name,g,mat,keep);
+    };
+    const addBox=(name,w,h,d,x,y,z,mat,rx=0,ry=0,rz=0,keep=true)=>{
+      const g=new THREE.BoxGeometry(w,h,d);
+      if(rx)g.rotateX(rx);if(ry)g.rotateY(ry);if(rz)g.rotateZ(rz);
+      g.translate(x,yBase+y,z);
+      sub(name,g,mat,keep);
+    };
+
+    if(mesh.geometry)mesh.geometry.dispose();
+    // Tailored suit jacket + waist taper
+    const torso=new THREE.LatheGeometry([
+      [0,0.75],[0.158,0.76],[0.162,0.84],[0.145,0.98],[0.162,1.14],[0.194,1.32],[0.182,1.385],[0.064,1.425],[0,1.43]
+    ].map(([r,y])=>new THREE.Vector2(r,y)),28);
+    torso.scale(1,1,0.57).translate(0,yBase,0);
+    mesh.geometry=toUnit(torso);
+    mesh.material=suitMat;
+    mesh.castShadow=true;mesh.receiveShadow=true;
+
+    // Shirt collar + V-front + tie knot + tapered tie
+    addBox('Speaker_ShirtV',0.105,0.26,0.025,0,1.26,0.090,shirtMat);
+    const collar=new THREE.CylinderGeometry(0.062,0.066,0.045,18);
+    collar.translate(0,yBase+1.415,0.005);
+    sub('Speaker_Collar',collar,shirtMat);
+    addBox('Speaker_TieKnot',0.028,0.028,0.020,0,1.385,0.095,tieMat);
+    addBox('Speaker_TieBlade',0.032,0.23,0.014,0,1.255,0.103,tieMat);
+
+    // Left & right notched suit lapels + 2 jacket buttons + pocket square
+    addBox('Speaker_LapelL',0.046,0.27,0.018,-0.046,1.26,0.098,lapelMat,0,0,-0.20,false);
+    addBox('Speaker_LapelR',0.046,0.27,0.018,0.046,1.26,0.098,lapelMat,0,0,0.20,false);
+    for(const by of [1.06,0.96]){
+      const btn=new THREE.CylinderGeometry(0.010,0.010,0.008,12);
+      btn.rotateX(Math.PI/2);btn.translate(0,yBase+by,0.098);
+      sub('Speaker_Btn_'+by,btn,beltMat);
+    }
+    addBox('Speaker_PocketSq',0.044,0.018,0.010,0.092,1.265,0.095,tieMat,0,0,0.08);
+    addBox('Speaker_Belt',0.31,0.032,0.18,0,0.90,0,beltMat);
+    addBox('Speaker_Buckle',0.042,0.034,0.012,0,0.90,0.093,buckleMat);
+
+    // Sculpted head: cranium, jaw, neck, ears, nose, lips, eyes, eyebrows, hair
+    addLimb('Speaker_Neck',[0,1.40,0],[0,1.515,0.004],0.054,0.048,skinMat);
+    addOval('Speaker_Head',0,1.595,0.005,0.082,0.106,0.090,skinMat);
+    addOval('Speaker_Jaw',0,1.535,0.022,0.062,0.050,0.068,skinMat);
+    addOval('Speaker_Nose',0,1.582,0.094,0.013,0.022,0.022,skinMat,-0.2);
+    addOval('Speaker_Lips',0,1.540,0.084,0.022,0.008,0.012,lipMat);
+    addOval('Speaker_EarL',-0.082,1.585,0,0.012,0.025,0.018,skinMat);
+    addOval('Speaker_EarR',0.082,1.585,0,0.012,0.025,0.018,skinMat);
+    for(const [ex,tag] of [[-0.031,'L'],[0.031,'R']]){
+      addOval('Speaker_EyeW_'+tag,ex,1.602,0.078,0.014,0.009,0.008,scleraMat);
+      addOval('Speaker_Iris_'+tag,ex,1.602,0.084,0.007,0.007,0.005,irisMat);
+      addBox('Speaker_Brow_'+tag,0.032,0.007,0.008,ex,1.622,0.082,hairMat,0,0,ex<0?0.08:-0.08);
+    }
+    // Layered hairstyle (crown, side-swept top, sides, back)
+    addOval('Speaker_HairCrown',0,1.650,-0.008,0.086,0.064,0.094,hairMat);
+    addOval('Speaker_HairWave',0.012,1.672,0.026,0.072,0.036,0.068,hairMat,0.18,0,-0.15);
+    addOval('Speaker_HairBack',0,1.595,-0.048,0.080,0.078,0.060,hairMat);
+    addOval('Speaker_HairSideL',-0.072,1.615,-0.008,0.022,0.048,0.056,hairMat);
+    addOval('Speaker_HairSideR',0.072,1.615,-0.008,0.022,0.048,0.056,hairMat);
+
+    // Tailored trousers & leather dress shoes
+    for(const [side,tag] of [[-1,'L'],[1,'R']]){
+      addLimb('Speaker_Thigh_'+tag,[side*0.086,0.82,0],[side*0.090,0.46,0.008],0.084,0.058,suitMat,false);
+      addLimb('Speaker_Calf_'+tag,[side*0.090,0.46,0.008],[side*0.092,0.065,0],0.057,0.040,suitMat,false);
+      addOval('Speaker_ShoeHeel_'+tag,side*0.092,0.028,0.005,0.042,0.028,0.052,shoeMat);
+      addOval('Speaker_ShoeToe_'+tag,side*0.092,0.024,0.072,0.040,0.024,0.078,shoeMat);
+    }
+
+    // Arms, shirt cuffs, and hands with fingers
+    // Left arm resting near podium
+    addOval('Speaker_ShoulderL',-0.192,1.335,0,0.054,0.054,0.054,suitMat,false);
+    addLimb('Speaker_UpperArmL',[-0.192,1.335,0],[-0.212,1.085,0.045],0.052,0.042,suitMat,false);
+    addLimb('Speaker_ForearmL',[-0.212,1.085,0.045],[-0.115,1.02,0.175],0.040,0.032,suitMat,false);
+    addLimb('Speaker_CuffL',[-0.115,1.02,0.175],[-0.105,1.015,0.190],0.031,0.029,shirtMat);
+    addOval('Speaker_PalmL',-0.092,1.015,0.215,0.022,0.018,0.034,skinMat);
+    for(let fi=0;fi<4;fi++){
+      addOval('Speaker_FingerL_'+fi,-0.104+fi*0.008,1.012,0.246,0.005,0.006,0.018,skinMat);
+    }
+    addOval('Speaker_ThumbL',-0.074,1.022,0.222,0.006,0.007,0.016,skinMat);
+
+    // Right arm in open speaking gesture
+    addOval('Speaker_ShoulderR',0.192,1.335,0,0.054,0.054,0.054,suitMat,false);
+    addLimb('Speaker_UpperArmR',[0.192,1.335,0],[0.218,1.105,0.06],0.052,0.042,suitMat,false);
+    addLimb('Speaker_ForearmR',[0.218,1.105,0.06],[0.155,1.165,0.205],0.040,0.032,suitMat,false);
+    addLimb('Speaker_CuffR',[0.155,1.165,0.205],[0.145,1.170,0.220],0.031,0.029,shirtMat);
+    addOval('Speaker_PalmR',0.135,1.175,0.242,0.022,0.020,0.034,skinMat);
+    for(let fi=0;fi<4;fi++){
+      addOval('Speaker_FingerR_'+fi,0.123+fi*0.008,1.182,0.272,0.005,0.006,0.018,skinMat);
+    }
+    addOval('Speaker_ThumbR',0.115,1.190,0.246,0.006,0.007,0.016,skinMat);
   }else if(preset==='exhibition_counter'){
     // Exhibition Counter 120 x 100 x 55 cm: 6-face artwork-ready cabinet + overhanging top + 4 feet
     const sxRef=1.20,syRef=1.00,szRef=0.55,yBase=-0.50;
@@ -1413,9 +1753,87 @@ if(type==='panel' && mesh.userData.name==='ฮอลล์ · ผนังหล
     shapeHallSeat(mesh,name.includes('เก้าอี้')?'sofa':'back');
     if(/^#c89539$/i.test(surfaceColors.all||''))surfaceColors.all='#e7d8bf';
   }
-}if(type==='panel' && mesh.userData.name.startsWith('E · จอ ')) shapeExhibitionKiosk(mesh);if(opts.presetShape){mesh.userData.presetShape=opts.presetShape;if(!figure)shapeBoothPreset(mesh,opts.presetShape)}mesh.userData.artworks={};mesh.userData.surfaceColors={};mesh.userData.artworkTransforms=opts.artworkTransforms?structuredClone(opts.artworkTransforms):{};if(opts.hidden)mesh.visible=false;if(opts.locked)mesh.userData.locked=true;Object.entries(surfaceColors).filter(([,color])=>color).forEach(([face,color])=>{faceMaterials(mesh,face).forEach(material=>material.color.set(color));mesh.userData.surfaceColors[face]=color});if(type==='panel' && mesh.userData.name==='ฮอลล์ · เวทีหลัก')applyStageCarpet(mesh.material[2]);if(type==='panel' && venueCarpetSurfaces.has(mesh.userData.name)) applyVenueCarpet(mesh.material[2],mesh.scale.x,mesh.scale.z);Object.entries(artworks).forEach(([face,data])=>applySurfaceArt(mesh,data,face));if(opts.materialFinish)applyMaterialFinish(mesh,opts.materialFinish);if(shadingMode!=='render')applyShadingToObject(mesh,shadingMode);if(selected===mesh)syncFields();return mesh};
+}if(type==='panel' && mesh.userData.name.startsWith('E · จอ ')) shapeExhibitionKiosk(mesh);if(opts.presetShape){mesh.userData.presetShape=opts.presetShape;if(!figure)shapeBoothPreset(mesh,opts.presetShape)}mesh.userData.artworks={};mesh.userData.surfaceColors={};mesh.userData.artworkTransforms=opts.artworkTransforms?structuredClone(opts.artworkTransforms):{};if(opts.hidden)mesh.visible=false;if(opts.locked)mesh.userData.locked=true;Object.entries(surfaceColors).filter(([,color])=>color).forEach(([face,color])=>{faceMaterials(mesh,face).forEach(material=>material.color.set(color));mesh.userData.surfaceColors[face]=color});if(type==='panel' && mesh.userData.name==='ฮอลล์ · เวทีหลัก')applyStageCarpet(mesh.material[2]);if(type==='panel' && venueCarpetSurfaces.has(mesh.userData.name)) applyVenueCarpet(mesh.material[2],mesh.scale.x,mesh.scale.z);Object.entries(artworks).forEach(([face,data])=>applySurfaceArt(mesh,data,face));if((mesh.userData.name==='E · ผนังหลัก Photo Backdrop'||/^wing_(left|right)_(back|mid|front)$/.test(mesh.userData.presetShape||''))&&!mesh.getObjectByName('Back_LED_Strip')){
+  const wCfg={
+    wing_left_back:{tlx:-.5,tly:.5,trx:-.20,try:.5},
+    wing_left_mid:{tlx:-.5,tly:.5,trx:.5,try:.22},
+    wing_left_front:{tlx:-.5,tly:.5,trx:.5,try:.1923},
+    wing_right_back:{tlx:.20,tly:.5,trx:.5,try:.5},
+    wing_right_mid:{tlx:-.5,tly:.22,trx:.5,try:.5},
+    wing_right_front:{tlx:-.5,tly:.1923,trx:.5,try:.5}
+  }[mesh.userData.presetShape]||{tlx:-.5,tly:.5,trx:.5,try:.5};
+  const ledMat=new THREE.MeshBasicMaterial({color:'#fff2c6'});
+  const glowMat=new THREE.MeshBasicMaterial({color:'#ffd97d',transparent:true,opacity:0.42,depthWrite:false});
+  const pts=[[-.485,-.485],[wCfg.tlx*(wCfg.tlx<0?.97:1.0),wCfg.tly-.015],[wCfg.trx*(wCfg.trx>0?.97:1.0),wCfg.try-.015],[.485,-.485]];
+  const ledGrp=new THREE.Group();ledGrp.name='Back_LED_Strip';
+  const bz=mesh.userData.name==='E · ผนังหลัก Photo Backdrop'?0.525:0.56;
+  for(let i=0;i<pts.length-1;i++){
+    const [x1,y1]=pts[i],[x2,y2]=pts[i+1];
+    const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(len,0.016,0.09),ledMat);
+    bar.position.set((x1+x2)/2,(y1+y2)/2,bz);bar.rotation.z=ang;bar.userData.keepMaterial=true;
+    const halo=new THREE.Mesh(new THREE.BoxGeometry(len+0.02,0.042,0.04),glowMat);
+    halo.position.set((x1+x2)/2,(y1+y2)/2,bz+0.02);halo.rotation.z=ang;halo.userData.keepMaterial=true;
+    ledGrp.add(bar,halo);
+  }
+  const wash=new THREE.PointLight(0xffe6a3,1.2,2.8,2);
+  wash.position.set(0,0.15,bz+0.35);
+  ledGrp.add(wash);
+  mesh.add(ledGrp);
+}
+if(mesh.userData.presetShape==='transparent_cutout_sign'&&/Landmark RISE Index 2026/.test(mesh.userData.name||'')&&typeof prepareLandmark==='function'){
+  landmarkArtwork??=prepareLandmark();
+  landmarkArtwork.then(art=>{
+    if(!artworks.front)applySurfaceArt(mesh,art,'front');
+    if(mesh.getObjectByName('Landmark_Extrude_Sides'))return;
+    const img=new Image();
+    img.onload=()=>{
+      const gw=160,gh=192;
+      const cv=document.createElement('canvas');cv.width=gw;cv.height=gh;
+      const ctx=cv.getContext('2d');ctx.drawImage(img,0,0,gw,gh);
+      const px=ctx.getImageData(0,0,gw,gh).data;
+      const solid=(x,y)=>x>=0&&x<gw&&y>=0&&y<gh&&px[(y*gw+x)*4+3]>=120;
+      const buckets={
+        navy:{pos:[],nrm:[],mat:new THREE.MeshStandardMaterial({color:'#1b2e6e',roughness:0.42,metalness:0.12,side:THREE.DoubleSide})},
+        gold:{pos:[],nrm:[],mat:new THREE.MeshStandardMaterial({color:'#c5a267',roughness:0.30,metalness:0.42,side:THREE.DoubleSide})},
+        white:{pos:[],nrm:[],mat:new THREE.MeshStandardMaterial({color:'#eef2f6',roughness:0.42,metalness:0.06,side:THREE.DoubleSide})}
+      };
+      const pushQuad=(x1,y1,x2,y2,nx,ny)=>{
+        const yMid=(y1+y2)/2;
+        const b=yMid < -0.37 ? buckets.navy : yMid > 0.02 ? buckets.gold : buckets.white;
+        b.pos.push(x1,y1,-0.495, x2,y2,-0.495, x2,y2,0.495, x1,y1,-0.495, x2,y2,0.495, x1,y1,0.495);
+        for(let k=0;k<6;k++)b.nrm.push(nx,ny,0);
+      };
+      for(let y=0;y<gh;y++){
+        for(let x=0;x<gw;x++){
+          if(!solid(x,y))continue;
+          const xL=x/gw-0.5, xR=(x+1)/gw-0.5;
+          const yT=0.5-y/gh, yB=0.5-(y+1)/gh;
+          if(!solid(x-1,y))pushQuad(xL,yB,xL,yT,-1,0);
+          if(!solid(x+1,y))pushQuad(xR,yT,xR,yB,1,0);
+          if(!solid(x,y-1))pushQuad(xL,yT,xR,yT,0,1);
+          if(!solid(x,y+1))pushQuad(xR,yB,xL,yB,0,-1);
+        }
+      }
+      const grp=new THREE.Group();grp.name='Landmark_Extrude_Sides';
+      for(const [k,b] of Object.entries(buckets)){
+        if(!b.pos.length)continue;
+        const geo=new THREE.BufferGeometry();
+        geo.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));
+        geo.setAttribute('normal',new THREE.Float32BufferAttribute(b.nrm,3));
+        geo.computeBoundingBox();geo.computeBoundingSphere();
+        const m=new THREE.Mesh(geo,b.mat);
+        m.name='Landmark_Side_'+k;m.castShadow=true;m.receiveShadow=true;m.userData.keepMaterial=true;
+        grp.add(m);
+      }
+      mesh.add(grp);
+    };
+    img.src=art;
+  }).catch(err=>console.warn('Landmark extrude:',err));
+}
+if(shadingMode!=='render')applyShadingToObject(mesh,shadingMode);if(selected===mesh)syncFields();return mesh};
 applyArt=function(mesh,data){applySurfaceArt(mesh,data,'all')};
-serialize=function(object){const data=baseSerialize(object);data.partId=object.userData.partId;if(object.userData.partSpec&&Object.keys(object.userData.partSpec).length)data.partSpec=object.userData.partSpec;data.artworks=object.userData.artworks||{};data.surfaceColors=object.userData.surfaceColors||{};if(object.userData.artworkTransforms&&Object.keys(object.userData.artworkTransforms).length)data.artworkTransforms=structuredClone(object.userData.artworkTransforms);data.artworkZoom=object.userData.artworkZoom||1;if(object.userData.materialFinish&&object.userData.materialFinish!=='matte')data.materialFinish=object.userData.materialFinish;if(object.userData.presetShape)data.presetShape=object.userData.presetShape;if(object.userData.type==='svg')data.svgAspect=object.userData.svgAspect||1;if(object.userData.counterFinish)data.counterFinish=object.userData.counterFinish;if(!object.visible)data.hidden=true;if(object.userData.locked)data.locked=true;return data};
+serialize=function(object){const data=baseSerialize(object);data.partId=object.userData.partId;if(object.userData.partSpec&&Object.keys(object.userData.partSpec).length)data.partSpec=object.userData.partSpec;data.artworks=object.userData.artworks||{};data.surfaceColors=object.userData.surfaceColors||{};if(object.userData.artworkTransforms&&Object.keys(object.userData.artworkTransforms).length)data.artworkTransforms=structuredClone(object.userData.artworkTransforms);data.artworkZoom=object.userData.artworkZoom||1;if(object.userData.materialFinish&&object.userData.materialFinish!=='matte')data.materialFinish=object.userData.materialFinish;if(typeof object.userData.opacity==='number'&&object.userData.opacity<1)data.opacity=object.userData.opacity;if(object.userData.presetShape)data.presetShape=object.userData.presetShape;if(object.userData.type==='svg')data.svgAspect=object.userData.svgAspect||1;if(object.userData.counterFinish)data.counterFinish=object.userData.counterFinish;if(!object.visible)data.hidden=true;if(object.userData.locked)data.locked=true;return data};
 
 const surfaceField=document.createElement('div');surfaceField.className='field';surfaceField.innerHTML='<label>พื้นผิว / ด้านที่แก้ไข</label><select id="surface"><option value="visible">ด้านที่กำลังมองเห็น</option><option value="all">ทุกด้าน</option><option value="front">ด้านหน้า</option><option value="back">ด้านหลัง</option><option value="left">ด้านซ้าย</option><option value="right">ด้านขวา</option><option value="top">ด้านบน</option><option value="bottom">ด้านล่าง</option></select><small id="surfaceHelp" style="color:#8a8690;line-height:1.45">เลือกด้านสำหรับเปลี่ยนสีหรือภาพแยกอิสระ</small>';
 $('color').closest('.field').before(surfaceField);const surface=$('surface');
@@ -2085,6 +2503,10 @@ setTimeout(()=>{
      {id:'table',label:'โต๊ะกลม',icon:'furniture',run:()=>{recordUndo();create('panel',{name:'โต๊ะกลม',presetShape:'round_cafe_table',size:[.9,.76,.9],position:[.8,.38,.65],color:'#d8b48a',materialFinish:'satin'});status('เพิ่มโต๊ะกลม (90×76×90 ซม.) แล้ว');closeTaskDrawer()}},
      {id:'chair',label:'เก้าอี้',icon:'chair',run:()=>{recordUndo();create('panel',{name:'เก้าอี้',presetShape:'utility_chair_sm002',size:[.45,.81,.51],position:[0,.405,.6],color:'#f5f3ee',materialFinish:'satin'});status('เพิ่มเก้าอี้ (45×81×51 ซม.) แล้ว');closeTaskDrawer()}},
      {id:'sofa',label:'โซฟา',icon:'sofa',run:()=>{recordUndo();create('panel',{name:'โซฟา',presetShape:'sofa_1seat',size:[.9,.72,.86],position:[0,.36,.4],color:'#d8d4cd'});status('เพิ่มโซฟา 1 ที่นั่ง (90×72×86 ซม.) แล้ว');closeTaskDrawer()}},
+     {id:'clawMachine',label:'ตู้คีบ SM-010',icon:'furniture',run:()=>{recordUndo();create('panel',{name:'ตู้คีบ SM-010 (78.4×178×75)',presetShape:'claw_machine_sm010',size:[.784,1.78,.75],position:[0,.89,0],color:'#f4f5f7',materialFinish:'satin'});status('เพิ่มตู้คีบ SM-010 (78.4×178×75 ซม.) แล้ว');closeTaskDrawer()}},
+     {id:'blackEasel',label:'ขาดำ SM-011',icon:'standee',run:()=>{recordUndo();create('panel',{name:'ขาดำ SM-011 (70×160×65)',presetShape:'black_easel_sm011',size:[.70,1.60,.65],position:[0,.80,0],color:'#f8fafc',materialFinish:'satin'});status('เพิ่มขาดำตั้งป้าย SM-011 แล้ว');closeTaskDrawer()}},
+     {id:'clearPodium',label:'โพเดียมใส SM-012',icon:'stage',run:()=>{recordUndo();create('panel',{name:'โพเดียมใส SM-012 (60×115×45)',presetShape:'clear_podium_sm012',size:[.60,1.15,.45],position:[0,.575,0],color:'#e8f4ff',materialFinish:'gloss'});status('เพิ่มโพเดียมใส SM-012 (60×115×45 ซม.) แล้ว');closeTaskDrawer()}},
+     {id:'speakerPresenter',label:'ผู้บรรยายชุดสูท SM-013',icon:'figure',run:()=>{recordUndo();create('panel',{name:'ผู้บรรยายชุดสูท SM-013 (172 ซม.)',presetShape:'speaker_presenter_sm013',size:[.46,1.72,.30],position:[0,.86,0],color:'#1d2d44',materialFinish:'satin'});status('เพิ่มผู้บรรยายชุดสูท SM-013 (172 ซม.) แล้ว');closeTaskDrawer()}},
      {id:'shelf',label:'ชั้นวาง',icon:'shelf',run:()=>{recordUndo();create('panel',{name:'ชั้นวางสินค้า',presetShape:'display_shelf',size:[.9,1.6,.38],position:[-.8,.8,-.8],color:'#f1f5f9',materialFinish:'satin'});status('เพิ่มชั้นวาง (90×160×38 ซม.) แล้ว');closeTaskDrawer()}},
      {id:'plinth',label:'แท่นโชว์',icon:'stage',run:()=>{recordUndo();create('plinth');status('เพิ่มแท่นโชว์แล้ว');closeTaskDrawer()}},
      {id:'sign',label:'ป้ายแบรนด์',icon:'wall',run:()=>{recordUndo();create('sign');status('เพิ่มป้ายแบรนด์แล้ว');closeTaskDrawer()}}
@@ -2407,7 +2829,7 @@ setTimeout(()=>{
  const projectDB=new Promise((resolve,reject)=>{const request=indexedDB.open('booth-studio-projects',1);request.onupgradeneeded=()=>request.result.createObjectStore('projects',{keyPath:'name'});request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
  const dbRequest=(mode,action)=>projectDB.then(db=>new Promise((resolve,reject)=>{const request=action(db.transaction('projects',mode).objectStore('projects'));request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)}));
  const refreshProjects=async()=>{try{const records=await dbRequest('readonly',store=>store.getAll());$('savedProjects').innerHTML='<option value="">โปรเจกต์ที่บันทึก</option>';records.sort((a,b)=>(b.savedAt||0)-(a.savedAt||0)).forEach(record=>{const option=document.createElement('option');option.value=record.name;option.textContent=record.name;$('savedProjects').append(option)})}catch(error){status('เปิดคลังโปรเจกต์ไม่ได้')}};
-const restoreProject=async data=>{if(!Array.isArray(data.objects))throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');projectType=data.projectType||'3D Project';setVenue(data.venue==='napalai');clear();$('floorW').value=data.floor?.width||3;$('floorD').value=data.floor?.depth||3;$('floorH').value=data.floor?.height||2.5;resizeFloor();const floorColor=data.floor?.color||'#f8f7f5',floorPattern=data.floor?.pattern||'solid';floorMat.color.set(floorColor);$('floorColor').value=floorColor;$('floorPattern').value=floorPattern;setFloorPattern(floorPattern);if(floorPattern==='solid')floorMat.color.set(floorColor);library.clear();(data.assets||[]).forEach(asset=>library.set(asset.id,{name:asset.name,kind:asset.kind||(isSvgDataUrl(asset.data)?'svg':'glb'),data:asset.data}));for(const item of data.objects){await restoreObjectItem(item)}for(const group of (data.groups||[])){const members=group.members.map(id=>objects.find(object=>object.userData.id===id)).filter(Boolean);if(members.length<2)continue;const restored=makeGroup(members,group);if(group.position)restored.position.fromArray(group.position);if(group.scale)restored.scale.fromArray(group.scale);if(group.quaternion)restored.quaternion.fromArray(group.quaternion);for(const member of members){const saved=data.objects.find(item=>item.id===member.userData.id);if(!saved?.localPosition)continue;member.position.fromArray(saved.localPosition);member.scale.fromArray(saved.localScale);member.quaternion.fromArray(saved.localQuaternion)}}restoreProductionParts(data.productionParts);$('projectName').value=data.projectName||'โปรเจกต์ใหม่';restoreLighting(data.lighting);cameraViews=Array.isArray(data.cameraViews)?data.cameraViews.filter(view=>view?.name&&view?.state?.position&&view?.state?.target):[];refreshCameraViews();applyCameraState(data.camera??{position:[5.8,4.6,6.9],target:[0,1.1,0]});setCameraLocked(Boolean(data.cameraLocked));select(null);refreshLibrary();status('เปิดโปรเจกต์สำเร็จ')};
+const restoreProject=async data=>{if(!Array.isArray(data.objects))throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');projectType=data.projectType||'3D Project';setVenue(data.venue==='napalai');clear();$('floorW').value=data.floor?.width||3;$('floorD').value=data.floor?.depth||3;$('floorH').value=data.floor?.height||2.5;resizeFloor();const floorColor=data.floor?.color||'#f8f7f5',floorPattern=data.floor?.pattern||'solid';floorMat.color.set(floorColor);$('floorColor').value=floorColor;$('floorPattern').value=floorPattern;setFloorPattern(floorPattern);if(floorPattern==='solid')floorMat.color.set(floorColor);library.clear();(data.assets||[]).forEach(asset=>library.set(asset.id,{name:asset.name,kind:asset.kind||(isSvgDataUrl(asset.data)?'svg':'glb'),data:asset.data}));for(const item of data.objects){await restoreObjectItem(item)}for(const group of (data.groups||[])){const members=group.members.map(id=>objects.find(object=>object.userData.id===id)).filter(Boolean);if(members.length<2)continue;const restored=makeGroup(members,group);if(group.position)restored.position.fromArray(group.position);if(group.scale)restored.scale.fromArray(group.scale);if(group.quaternion)restored.quaternion.fromArray(group.quaternion);for(const member of members){const saved=data.objects.find(item=>item.id===member.userData.id);if(!saved?.localPosition)continue;member.position.fromArray(saved.localPosition);member.scale.fromArray(saved.localScale);member.quaternion.fromArray(saved.localQuaternion)}}restoreProductionParts(data.productionParts);$('projectName').value=data.projectName||'โปรเจกต์ใหม่';restoreLighting(data.lighting);cameraViews=Array.isArray(data.cameraViews)?data.cameraViews.filter(view=>view?.name&&view?.state?.position&&view?.state?.target):[];refreshCameraViews();applyCameraState(data.camera??{position:[5.8,4.6,6.9],target:[0,1.1,0]});setCameraLocked(Boolean(data.cameraLocked));if(!historyBusy){objects.filter(isCeilingObject).forEach(o=>{o.visible=false;if(o.userData?.type==='group')o.children.forEach(c=>{c.visible=false})});if(typeof showFoyerCeiling==='function')showFoyerCeiling(false)}select(null);refreshLibrary();status('เปิดโปรเจกต์สำเร็จ')};
  refreshProjects();
  $('saveLocalBtn').onclick=async()=>{const name=$('projectName').value.trim()||'โปรเจกต์ใหม่';$('projectName').value=name;try{await dbRequest('readwrite',store=>store.put({name,savedAt:Date.now(),data:projectData()}));await refreshProjects();$('savedProjects').value=name;status('บันทึกทับ “'+name+'” แล้ว')}catch(error){alert('บันทึกโปรเจกต์ไม่ได้: '+error.message)}};
  $('openSavedBtn').onclick=async()=>{const name=$('savedProjects').value;if(!name){status('เลือกชื่อโปรเจกต์ก่อน');return}if(!await confirmSceneReplacement())return;try{const record=await dbRequest('readonly',store=>store.get(name));if(!record?.data)throw new Error('ไม่พบข้อมูลโปรเจกต์');await restoreProject(record.data);cloudPanel?.detach();onSaveState('dirty')}catch(error){alert('เปิดโปรเจกต์ไม่ได้: '+error.message)}};
@@ -2472,7 +2894,7 @@ if (isLoopbackHost || location.protocol === 'https:') {
       restoreProject:loadCloudProject, newProject, capturePreview, config:{...config,target:effectiveTarget}});
   }).catch(error => console.warn('Cloud configuration:', error.message));
 }
-async function loadProjectFromUrl(){const params=new URLSearchParams(location.search),project=params.get('project'),artwork=params.get('artwork');if(!project||/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(project))return;try{const response=await fetch(project);if(!response.ok)throw new Error('อ่านไฟล์โปรเจกต์ไม่ได้');const data=await response.json();
+async function loadProjectFromUrl(){const params=new URLSearchParams(location.search),project=params.get('project'),artwork=params.get('artwork');if(!project||/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(project))return;try{const response=await fetch(project,{cache:"no-store"});if(!response.ok)throw new Error('อ่านไฟล์โปรเจกต์ไม่ได้');const data=await response.json();
 await loadCloudProject(params.get('venue')==='napalai'?{...data,venue:'napalai'}:data);cloudPanel?.detach();if(artwork){const artResponse=await fetch(artwork);if(!artResponse.ok)throw new Error('อ่านไฟล์ Artwork ไม่ได้');const blob=await artResponse.blob(),data=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob)});const counters=objects.filter(object=>object.userData.name==='rsifund_counter_150x60x90_v11');counters.forEach(object=>applySurfaceArt(object,data,'all'));status('เปิดโปรเจกต์และแก้ Artwork เคาน์เตอร์แล้ว')}}catch(error){alert('เปิดโปรเจกต์อัตโนมัติไม่ได้: '+error.message)}}loadProjectFromUrl();
 },0);
 async function restoreObjectItem(item){
@@ -2494,7 +2916,9 @@ let toolMode='translate';
 function setToolMode(mode){
   toolMode=mode;
   document.querySelectorAll('.toolbar [data-mode],.cmd-card[data-tool-mode]').forEach(el=>el.classList.toggle('active',(el.dataset.mode||el.dataset.toolMode)===mode));
-  if(mode==='select'){controls.detach();status('โหมด เลือกวัตถุ');return}
+  orbit.enableRotate=(mode!=='select');
+  canvas.style.cursor=mode==='select'?'crosshair':'';
+  if(mode==='select'){controls.detach();status('โหมด เลือกวัตถุ (คลิกหรือลากกรอบเลือก — กล้องไม่หมุน)');return}
   controls.setMode(mode);
   if(selected&&selected.visible&&!isObjectLocked(selected))controls.attach(selected);
   const labels={translate:'ย้าย',rotate:'หมุน',scale:'ขยาย'};
@@ -2997,10 +3421,17 @@ function renderQuadSceneNow(allowGuides=true){
   renderer.setScissorTest(false);
 }
 
-let down=null,quadOrthoDown=null;
-const _qRight=new THREE.Vector3(),_qUp=new THREE.Vector3(),_qDir=new THREE.Vector3(),_qDelta=new THREE.Vector3();
+let down=null,quadOrthoDown=null,marquee=null;
+const marqueeBox=document.createElement('div');
+marqueeBox.style.cssText='position:absolute;pointer-events:none;z-index:12;display:none;border:1.5px dashed #2563eb;background:rgba(37,99,235,.14);border-radius:3px';
+canvas.parentElement.append(marqueeBox);
+const _qRight=new THREE.Vector3(),_qUp=new THREE.Vector3(),_qDir=new THREE.Vector3(),_qDelta=new THREE.Vector3(),_mqBox=new THREE.Box3(),_mqCenter=new THREE.Vector3();
 canvas.addEventListener('pointerdown',e=>{
   down={x:e.clientX,y:e.clientY};
+  if(toolMode==='select'&&e.button===0&&!measureMode){
+    marquee={sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,active:false,shift:e.shiftKey,pane:getQuadPaneAt(e.clientX,e.clientY)};
+    return;
+  }
   if(!quadViewEnabled)return;
   const pane=getQuadPaneAt(e.clientX,e.clientY);
   quadActivePane=pane.id;quadHoverPane=pane.id;markQuadActivePane();
@@ -3030,6 +3461,17 @@ canvas.addEventListener('pointermove',e=>{
   if(quadHoverPane!==pane.id){quadHoverPane=pane.id;updateQuadOrbitEnabled(false)}
 });
 window.addEventListener('pointermove',e=>{
+  if(marquee){
+    marquee.x=e.clientX;marquee.y=e.clientY;
+    if(!marquee.active&&Math.hypot(marquee.x-marquee.sx,marquee.y-marquee.sy)>5)marquee.active=true;
+    if(marquee.active){
+      const pr=canvas.parentElement.getBoundingClientRect();
+      const x1=Math.min(marquee.sx,marquee.x)-pr.left,y1=Math.min(marquee.sy,marquee.y)-pr.top;
+      const w=Math.abs(marquee.x-marquee.sx),h=Math.abs(marquee.y-marquee.sy);
+      marqueeBox.style.left=x1+'px';marqueeBox.style.top=y1+'px';marqueeBox.style.width=w+'px';marqueeBox.style.height=h+'px';marqueeBox.style.display='block';
+    }
+    return;
+  }
   if(!quadOrthoDown)return;
   if(controls.dragging){quadOrthoDown=null;return}
   if(!quadOrthoDown.moved&&Math.hypot(e.clientX-quadOrthoDown.x,e.clientY-quadOrthoDown.y)<=4)return;
@@ -3063,6 +3505,32 @@ window.addEventListener('pointermove',e=>{
   }
 });
 window.addEventListener('pointerup',()=>{
+  if(marquee){
+    const m=marquee;marquee=null;marqueeBox.style.display='none';
+    if(m.active){
+      down=null;
+      const minX=Math.min(m.sx,m.x),maxX=Math.max(m.sx,m.x),minY=Math.min(m.sy,m.y),maxY=Math.max(m.sy,m.y);
+      const pane=m.pane,cam=pane.cam;
+      const candidates=[...groups,...objects.filter(o=>!groupFor(o))].filter(o=>o.visible&&!isObjectLocked(o));
+      const picked=[];
+      for(const obj of candidates){
+        obj.updateWorldMatrix(true,true);
+        _mqBox.setFromObject(obj);
+        if(_mqBox.isEmpty())continue;
+        _mqBox.getCenter(_mqCenter);
+        _mqCenter.project(cam);
+        if(_mqCenter.z<-1||_mqCenter.z>1)continue;
+        const sx=pane.rect.left+pane.sx+(_mqCenter.x+1)*0.5*pane.sw;
+        const sy=pane.rect.top+pane.sy+(1-_mqCenter.y)*0.5*pane.sh;
+        if(sx>=minX&&sx<=maxX&&sy>=minY&&sy<=maxY)picked.push(obj);
+      }
+      if(!m.shift)multi=new Set(picked);
+      else picked.forEach(o=>multi.add(o));
+      selected=multi.size===1?[...multi][0]:null;
+      controls.detach();syncFields();refreshList();refreshTaskDrawerIfOpen();
+      status(picked.length?`เลือกวัตถุในกรอบแล้ว ${multi.size} ชิ้น`:'ไม่พบวัตถุในกรอบที่ลาก');
+    }
+  }
   if(quadOrthoDown){
     const wasMoved=quadOrthoDown.moved;
     quadOrthoDown=null;
@@ -3540,9 +4008,14 @@ function prepareLandmark() {
           const i=(y*artwork.width+x)*4;
           const r=pixels.data[i], g=pixels.data[i+1], b=pixels.data[i+2];
           const base=y>=1034 && x>2 && x<1009;
-          const whiteType=y>718 && x>40 && x<650 && Math.min(r,g,b)>245;
-          if(!base && !whiteType) {
-            const contrast=Math.max(Math.max(r,g,b)-Math.min(r,g,b)-14,205-Math.max(r,g,b));
+          const inIndexZone=y>718 && x>40 && x<650;
+          const minC=Math.min(r,g,b), maxC=Math.max(r,g,b);
+          const whiteLetter=inIndexZone && minC>=252;
+          const clearAcrylic=inIndexZone && minC>225 && minC<252 && (maxC-minC)<16;
+          if(clearAcrylic){
+            pixels.data[i]=220;pixels.data[i+1]=238;pixels.data[i+2]=252;pixels.data[i+3]=42;
+          }else if(!base && !whiteLetter){
+            const contrast=Math.max(maxC-minC-14,205-maxC);
             pixels.data[i+3]=Math.round(255*Math.max(0,Math.min(1,contrast/14)));
           }
         }
@@ -5438,21 +5911,50 @@ function p2dFitView(){
   p2dView.cx=(minX+maxX)/2; p2dView.cz=(minZ+maxZ)/2;
 }
 function p2dLegendItems(){
-  return p2dItems().map((item,idx)=>{
+  const all=p2dItems();
+  const planDefs=[
+    {code:'A',label:'A · จุดลงทะเบียน',rx:/^A · /,color:'#2563eb'},
+    {code:'B',label:'B · Booth Open Science',rx:/^B · /,color:'#7c3aed'},
+    {code:'C',label:'C · Booth RU Portfolio',rx:/^C · /,color:'#06b6d4'},
+    {code:'D',label:'D · Booth Triple S',rx:/^D · /,color:'#ea580c'},
+    {code:'E',label:'E · Photo Backdrop',rx:/^E · /,color:'#1d4ed8'},
+    {code:'F',label:'F · Landmark',rx:/^F · /,color:'#c5a267'},
+    {code:'G',label:'G · Photo booth',rx:/^G · /,color:'#f59e0b'},
+    {code:'H',label:'H · เวทีนักดนตรี',rx:/^H · /,color:'#475569'},
+    {code:'I',label:'I · ตู้คีบ (Thaibev)',rx:/^I · /,color:'#0284c7'},
+    {code:'J',label:'J · ยาดม DIY (CP)',rx:/^J · /,color:'#0ea5e9'},
+    {code:'S',label:'Stage · เวทีหลักและโพเดียม',rx:/^Stage · /,color:'#334155'},
+    {code:'V',label:'โซนที่นั่งผู้ชม & VIP',rx:/^(โซฟาหน้าเวที|ที่นั่ง · )/,color:'#b8844c'},
+    {code:'CT',label:'Control · โต๊ะควบคุม',rx:/^Control · /,color:'#eab308'}
+  ];
+  const hasPlanZones=all.some(o=>/^[A-J] · /.test(o.userData?.name||''));
+  if(hasPlanZones){
+    const grouped=[];
+    for(const def of planDefs){
+      const matches=all.filter(o=>def.rx.test(o.userData?.name||''));
+      if(!matches.length)continue;
+      const box=new THREE.Box3();
+      for(const m of matches){m.updateWorldMatrix(true,false);box.expandByObject(m);}
+      const center=box.isEmpty()?matches[0].position.clone():box.getCenter(new THREE.Vector3());
+      grouped.push({item:matches[0],code:def.code,label:def.label,center,color:def.color});
+    }
+    if(grouped.length)return grouped;
+  }
+  return all.map((item,idx)=>{
     const code=idx<26?String.fromCharCode(65+idx):String(idx+1);
     item.updateWorldMatrix(true,false);
     const box=new THREE.Box3().setFromObject(item);
     const center=box.isEmpty()?item.position.clone():box.getCenter(new THREE.Vector3());
     const col=item.userData.type==='group'?(objectColor(item.children[0])||'#70617d'):(objectColor(item)||'#d5cbe1');
-    return {item,code,center,color:col};
+    return {item,code,label:item.userData.name,center,color:col};
   });
 }
 function renderPlan2DSide(){
   const side=plan2DOverlay.querySelector('[data-p2d-side]'); side.replaceChildren();
   const legend=p2dLegendItems();
-  const listHtml=legend.map(({item,code,color})=>{
+  const listHtml=legend.map(({item,code,label,color},idx)=>{
     const active=selected===item;
-    return `<button type="button" data-p2d-pick="${legend.indexOf(legend.find(x=>x.item===item))}" style="display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:1px solid ${active?'#6b4f8c':'#e7e4ed'};border-radius:8px;background:${active?'#f3eef9':'#fff'};text-align:left;cursor:pointer;font-size:12px"><span style="width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid #28252d;background:#fff;display:grid;place-items:center;font-weight:800;font-size:11px">${code}</span><span style="width:10px;height:10px;flex:none;border-radius:2px;background:${color};border:1px solid #0003"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${item.userData.name}</span></button>`;
+    return `<button type="button" data-p2d-pick="${idx}" style="display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:1px solid ${active?'#6b4f8c':'#e7e4ed'};border-radius:8px;background:${active?'#f3eef9':'#fff'};text-align:left;cursor:pointer;font-size:12px"><span style="width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid #28252d;background:#fff;display:grid;place-items:center;font-weight:800;font-size:11px">${code}</span><span style="width:10px;height:10px;flex:none;border-radius:2px;background:${color};border:1px solid #0003"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${label||item.userData.name}</span></button>`;
   }).join('');
   let editHtml=`<p style="margin:0;color:#746e7d;font-size:11px">คลิกจุดหรือก้อนสีบนผังเพื่อลากย้าย · ลากพื้นว่างเพื่อเลื่อน · ล้อเมาส์เพื่อซูม</p>`;
   const item=selected;
